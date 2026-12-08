@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruche Artisan - Demandes de travaux & Artisans en Algérie</title>
+    <style>
+        :root {
+            --honey-light: #FEF3C7;
+            --honey-pastel: #FDE68A;
+            --honey-gold: #D97706;
+            --honey-dark: #92400E;
+            --sage-bg: #F4F8F6;
+            --sage-deep: #2D6A4F;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --muted: #5C6B64;
+            --border-soft: #E5E7EB;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--sage-bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0 16px 40px 16px;
+        }
+        .container { max-width: 1060px; margin: 0 auto; }
+        header {
+            background: linear-gradient(135deg, #FEF3C7 0%, #E3F4EC 100%);
+            border: 1px solid #FDE68A;
+            border-radius: 0 0 24px 24px;
+            padding: 26px 20px;
+            text-align: center;
+            margin-bottom: 22px;
+            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.08);
+        }
+        header h1 { margin: 0; color: var(--honey-dark); font-size: 2.1rem; }
+        header p { color: var(--sage-deep); margin: 6px 0 0 0; font-size: 1rem; font-weight: 500; }
+        .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+        .tab-btn {
+            background: var(--card-bg);
+            border: 1.5px solid var(--border-soft);
+            padding: 11px 20px;
+            border-radius: 30px;
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--text);
+            transition: all 0.2s ease;
+        }
+        .tab-btn:hover { background: var(--honey-light); border-color: var(--honey-pastel); }
+        .tab-btn.active {
+            background: var(--honey-gold);
+            color: #FFFFFF;
+            border-color: var(--honey-gold);
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+        }
+        .search-box {
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 20px;
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
+            margin-bottom: 22px;
+        }
+        .controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+        input[type="text"], input[type="number"], input[type="password"], select, textarea {
+            padding: 12px 15px;
+            border: 1.5px solid var(--border-soft);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: #FAFAFA;
+            color: var(--text);
+        }
+        input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--honey-gold);
+            background: #FFFFFF;
+        }
+        input[type="text"] { flex: 1; min-width: 220px; }
+        .rayon-control {
+            display: flex; align-items: center; gap: 10px;
+            background: #FFFBEB; padding: 9px 15px;
+            border-radius: 12px; border: 1.5px solid var(--honey-pastel);
+            flex-wrap: wrap; font-size: 0.92rem;
+        }
+        input[type="range"] { accent-color: var(--honey-gold); cursor: pointer; }
+        .wilaya-dropdown { position: relative; min-width: 220px; }
+        .wilaya-btn {
+            width: 100%; padding: 12px 15px; background: #FFFBEB;
+            border: 1.5px solid var(--honey-pastel); border-radius: 12px;
+            font-size: 0.92rem; text-align: left; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            color: var(--honey-dark); font-weight: 700;
+        }
+        .wilaya-panel {
+            display: none; position: absolute; top: 108%; left: 0; width: 275px;
+            background: #FFFFFF; border: 1.5px solid var(--honey-pastel); border-radius: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14); z-index: 600; padding: 12px; flex-direction: column;
+        }
+        .wilaya-list { overflow-y: auto; max-height: 210px; margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+        .wilaya-list label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; }
+        .wilaya-list label:hover { background: var(--honey-light); }
+        button.btn-search {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+            color: #FFFFFF; border: none; padding: 12px 24px; border-radius: 12px;
+            font-size: 0.98rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+        }
+        .categories { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
+        .cat-btn {
+            background: #F3F4F6; border: 1px solid var(--border-soft); padding: 7px 14px;
+            border-radius: 20px; font-size: 0.86rem; font-weight: 600; cursor: pointer; color: var(--text);
+        }
+        .cat-btn:hover { background: var(--honey-light); }
+        .cat-btn.active { background: var(--honey-pastel); color: var(--honey-dark); border-color: var(--honey-gold); font-weight: 700; }
+        #statut { text-align: center; color: var(--honey-dark); margin-bottom: 18px; font-weight: 700; font-size: 0.96rem; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+        .card {
+            background: var(--card-bg); border-radius: 18px; border: 1px solid var(--border-soft);
+            overflow: hidden; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+            display: flex; flex-direction: column; position: relative; transition: transform 0.2s ease;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.09); }
+        .card-img-wrapper { position: relative; width: 100%; height: 185px; background: #FFFBEB; overflow: hidden; }
+        .card img { width: 100%; height: 100%; object-fit: cover; }
+        .placeholder-img {
+            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, #FEF3C7 0%, #E3F4EC 100%);
+            color: var(--honey-dark); font-weight: 800; font-size: 1.15rem;
+        }
+        .badges-overlay {
+            position: absolute; top: 10px; right: 10px; left: 10px;
+            display: flex; justify-content: space-between; gap: 6px; pointer-events: none;
+        }
+        .badge { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.78rem; }
+        .badge-urgent { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+        .badge-normal { background: #D8F3DC; color: #1B4332; border: 1px solid #95D5B2; }
+        .badge-source { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
+        .card-body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+        .card-top-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
+        .metier-tag { font-size: 0.78rem; color: var(--honey-dark); background: var(--honey-light); padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+        .rating-badge { font-size: 0.78rem; background: #D8F3DC; color: #1B4332; padding: 4px 9px; border-radius: 8px; font-weight: 700; }
+        .card-title { font-size: 1.08rem; font-weight: 700; color: var(--text); margin: 0 0 8px 0; line-height: 1.35; }
+        .card-desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px 0; line-height: 1.45; }
+        .store-info { font-size: 0.85rem; color: var(--muted); margin-top: auto; padding-top: 10px; border-top: 1px solid #F3F4F6; line-height: 1.45; }
+        .card-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+        .card-link {
+            flex: 1; text-align: center; padding: 9px 6px; background: #F3F4F6;
+            color: var(--text); text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 0.80rem;
+            border: none; cursor: pointer;
+        }
+        .card-link:hover { background: var(--honey-light); }
+        .card-link.whatsapp { background: #25D366; color: #FFFFFF; }
+        .card-link.source { background: #E0E7FF; color: #3730A3; }
+        .card-link.close-btn { background: #FEE2E2; color: #991B1B; }
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(3px); z-index: 1000; align-items: center; justify-content: center; padding: 15px;
+        }
+        .modal-box {
+            background: #FFFFFF; width: 100%; max-width: 460px; border-radius: 20px;
+            padding: 22px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); max-height: 90vh; overflow-y: auto;
+        }
+        footer {
+            margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border-soft);
+            text-align: center; color: var(--muted); font-size: 0.88rem;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .btn-admin {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #FFFFFF; color: var(--honey-dark); border: 1.5px solid var(--honey-pastel);
+            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-weight: 700; font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🐝 Ruche Artisan</h1>
+        <p>Demandes de travaux & Artisans qualifiés extraits en temps réel en Algérie</p>
+html
+    </header>
+    <div class="tabs">
+        <button class="tab-btn active" id="tabDemandes" onclick="changerMode('demandes')">📋 Demandes de travaux (Pour Artisans)</button>
+        <button class="tab-btn" id="tabArtisans" onclick="changerMode('artisans')">👷 Offres & Annuaire Artisans</button>
+        <button class="tab-btn" id="tabPublier" onclick="changerMode('publier')">➕ Publier directement (Option)</button>
+    </div>
+
+    <div id="vueRecherche">
+        <div class="search-box">
+            <div class="controls-row">
+                <input type="text" id="motCle" placeholder="Ex: fuite d'eau, tableau électrique, maçon, carrelage...">
+                <div class="rayon-control">
+                    <label for="rayon" id="labelRayon">Rayon : <strong><span id="rayonVal">50</span> km</strong></label>
+                    <input type="range" id="rayon" min="5" max="2000" step="5" value="50" oninput="document.getElementById('rayonVal').textContent = this.value">
+                    <label style="cursor: pointer; font-weight: 700; color: var(--honey-dark);">
+                        <input type="checkbox" id="toutTerritoire" onchange="basculerNational(this)"> 🇩🇿 Tout le pays
+                    </label>
+                </div>
+                <div class="wilaya-dropdown" id="boxWilayas">
+                    <button type="button" class="wilaya-btn" onclick="toggleMenuWilayas()">
+                        <span id="texteSelectionWilayas">🗺️ Filtrer par wilaya(s)</span>
+                        <span>▼</span>
+                    </button>
+                    <div class="wilaya-panel" id="panelWilayas">
+                        <input type="text" id="filtreTexteWilaya" placeholder="Chercher une wilaya (ex: Oran, 16)..." style="padding: 8px; font-size: 0.88rem; min-width: auto;" oninput="filtrerListeWilayas(this.value)">
+                        <div class="wilaya-list" id="listeCheckboxesWilayas"></div>
+                        <button type="button" class="cat-btn" style="margin-top: 8px; width: 100%; font-size: 0.82rem;" onclick="reinitialiserWilayas()">Tout décocher (Mode GPS)</button>
+                    </div>
+                </div>
+                <button class="btn-search" onclick="lancerRecherche()">🔍 Chercher</button>
+            </div>
+            <div class="categories" id="filtresMetiers">
+                <button class="cat-btn active" onclick="choisirMetier('Tous', this)">Tous métiers</button>
+                <button class="cat-btn" onclick="choisirMetier('Maçonnerie', this)">Maçonnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Électricité', this)">Électricité</button>
+                <button class="cat-btn" onclick="choisirMetier('Plomberie', this)">Plomberie</button>
+                <button class="cat-btn" onclick="choisirMetier('Peinture & Déco', this)">Peinture & Déco</button>
+                <button class="cat-btn" onclick="choisirMetier('Climatisation & Froid', this)">Climatisation & Froid</button>
+                <button class="cat-btn" onclick="choisirMetier('Menuiserie Bois/Alu', this)">Menuiserie</button>
+                <button class="cat-btn" onclick="choisirMetier('Ferronnerie & Soudure', this)">Ferronnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Carrelage & Faïence', this)">Carrelage</button>
+                <button class="cat-btn" onclick="choisirMetier('Étanchéité & Toiture', this)">Étanchéité</button>
+                <button class="cat-btn" onclick="choisirMetier('Dépannage & Multiservices', this)">Multiservices</button>
+            </div>
+        </div>
+        <div id="statut">Chargement des annonces...</div>
+        <div class="grid" id="resultats"></div>
+    </div>
+
+    <div id="vuePublication" style="display: none;" class="search-box">
+        <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
+            <button type="button" class="cat-btn active" id="btnSousFormDemande" onclick="basculerFormulaire('demande')">📋 Publier une demande de travaux</button>
+            <button type="button" class="cat-btn" id="btnSousFormArtisan" onclick="basculerFormulaire('artisan')">👷 Inscrire mon profil d'artisan</button>
+        </div>
+
+        <div id="formDemande" style="display: grid; gap: 12px;">
+            <h3 style="margin: 0; color: var(--honey-dark);">📋 Décrire votre besoin de travaux ou dépannage</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="demNom" placeholder="Votre nom ou prénom" style="flex: 2;">
+                <input type="password" id="demPin" maxlength="6" placeholder="🔑 Code PIN (4 chiffres)" style="flex: 1; min-width: 150px;">
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <select id="demWilaya" style="flex: 1; min-width: 180px;"></select>
+                <input type="text" id="demQuartier" placeholder="Commune / Quartier (ex: Bir El Djir, Belgaïd)" style="flex: 2;">
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="demTel" placeholder="Téléphone / WhatsApp (ex: 0550123456)" style="flex: 1;">
+                <select id="demMetier" style="flex: 1; min-width: 190px;">
+                    <option value="Maçonnerie">Maçonnerie</option>
+                    <option value="Électricité">Électricité</option>
+                    <option value="Plomberie">Plomberie</option>
+                    <option value="Peinture & Déco">Peinture & Déco</option>
+                    <option value="Climatisation & Froid">Climatisation & Froid</option>
+                    <option value="Menuiserie Bois/Alu">Menuiserie Bois/Alu</option>
+                    <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
+                    <option value="Carrelage & Faïence">Carrelage & Faïence</option>
+                    <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
+                    <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
+                </select>
+            </div>
+            <input type="text" id="demTitre" placeholder="Titre court (ex: Fuite d'eau sous évier cuisine)">
+            <textarea id="demDesc" rows="2" placeholder="Détails complémentaires (surface, disponibilité, étage...)"></textarea>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <select id="demUrgence" style="flex: 1;">
+                    <option value="Normal">📅 Délai normal</option>
+                    <option value="Urgent">🚨 Intervention urgente</option>
+                </select>
+                <input type="text" id="demBudget" placeholder="Budget estimé ou 'Sur devis' (optionnel)" style="flex: 1;">
+            </div>
+            <div style="background: #FFFBEB; padding: 12px; border: 1.5px dashed var(--honey-pastel); border-radius: 12px;">
+                <label style="font-weight: 700; color: var(--honey-dark); display: block; margin-bottom: 5px;">📸 Photo du chantier / problème (optionnel) :</label>
+                <input type="file" id="demPhoto" accept="image/*">
+            </div>
+            <button type="button" class="btn-search" onclick="publierDemande()">🚀 Publier ma demande</button>
+            <p id="statutDemande" style="text-align: center; font-weight: 700; margin: 4px 0 0 0;"></p>
+        </div>
+
+        <div id="formArtisan" style="display: none; gap: 12px;">
+            <h3 style="margin: 0; color: var(--honey-dark);">👷 Créer ma fiche artisan / technicien</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="artNom" placeholder="Votre nom ou nom d'atelier (ex: Karim Plomberie)" style="flex: 2;">
+                <input type="password" id="artPin" maxlength="6" placeholder="🔑 Code PIN (4 chiffres)" style="flex: 1; min-width: 150px;">
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <select id="artWilaya" style="flex: 1; min-width: 180px;"></select>
+                <input type="text" id="artQuartier" placeholder="Commune / Zone d'intervention" style="flex: 2;">
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="artTel" placeholder="Téléphone / WhatsApp (ex: 0550123456)" style="flex: 1;">
+                <select id="artMetier" style="flex: 1; min-width: 190px;">
+                    <option value="Maçonnerie">Maçonnerie</option>
+                    <option value="Électricité">Électricité</option>
+                    <option value="Plomberie">Plomberie</option>
+                    <option value="Peinture & Déco">Peinture & Déco</option>
+                    <option value="Climatisation & Froid">Climatisation & Froid</option>
+                    <option value="Menuiserie Bois/Alu">Menuiserie Bois/Alu</option>
+                    <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
+                    <option value="Carrelage & Faïence">Carrelage & Faïence</option>
+                    <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
+                    <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
+                </select>
+            </div>
+            <textarea id="artDesc" rows="2" placeholder="Vos spécialités, années d'expérience, devis gratuit, déplacement..."></textarea>
+            <div style="background: #FFFBEB; padding: 12px; border: 1.5px dashed var(--honey-pastel); border-radius: 12px;">
+                <label style="font-weight: 700; color: var(--honey-dark); display: block; margin-bottom: 5px;">📸 Photo de vos réalisations (optionnel) :</label>
+                <input type="file" id="artPhoto" accept="image/*">
+            </div>
+            <button type="button" class="btn-search" onclick="publierArtisan()">👷 
+            <p id="statutArtisan" style="text-align: center; font-weight: 700; margin: 4px 0 0 0;"></p>
+        </div>
+    </div>
+
+    <footer>
+        <div>🐝 <strong>Ruche Artisan Algérie</strong> — Mise en relation directe Demandeurs & Artisans</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+            <a class="btn-admin" href="https://wa.me." target="_blank">💬 WhatsApp Admin (0560 98 79 40)</a>
+            <a class="btn-admin" href="mailto:deserteagledhm964@https://gmail.com">✉️ E-mail Admin</a>
+        </div>
+    </footer>
+</div>
+
+<div class="modal-overlay" id="modalAvisArtisan">
+    <div class="modal-box">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 id="titreModalArtisan" style="margin: 0; color: var(--honey-dark);">Évaluer cet artisan</h3>
+            <button onclick="fermerModalArtisan()" style="border: none; background: none; font-size: 1.3rem; cursor: pointer;">✖</button>
+        </div>
+        <select id="noteArtisan" style="width: 100%; margin-bottom: 10px;">
+            <option value="5">⭐⭐⭐⭐⭐ Excellent travail (5/5)</option>
+            <option value="4">⭐⭐⭐⭐ Très bien (4/5)</option>
+            <option value="3">⭐⭐⭐ Correct (3/5)</option>
+            <option value="2">⭐⭐ Décevant (2/5)</option>
+            <option value="1">⭐ À éviter (1/5)</option>
+        </select>
+        <textarea id="comAvisArtisan" rows="2" style="width: 100%; margin-bottom: 10px;" placeholder="Votre retour sur la ponctualité, le prix et la qualité du travail..."></textarea>
+        <button type="button" class="btn-search" style="width: 100%;" onclick="envoyerAvisArtisan()">Envoyer mon avis</button>
+        <p id="statutAvisArtisan" style="text-align: center; font-weight: 700; margin: 8px 0;"></p>
+        <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 12px 0;">
+        <div id="listeAvisArtisan" style="max-height: 180px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<script>
+    const WILAYAS_ALGERIE = [
+        "01 - Adrar", "02 - Chlef", "03 - Laghouat", "04 - Oum El Bouaghi", "05 - Batna",
+        "06 - Béjaïa", "07 - Biskra", "08 - Béchar", "09 - Blida", "10 - Bouira",
+        "11 - Tamanrasset", "12 - Tébessa", "13 - Tlemcen", "14 - Tiaret", "15 - Tizi Ouzou",
+        "16 - Alger", "17 - Djelfa", "18 - Jijel", "19 - Sétif", "20 - Saïda",
+        "21 - Skikda", "22 - Sidi Bel Abbès", "23 - Annaba", "24 - Guelma", "25 - Constantine",
+        "26 - Médéa", "27 - Mostaganem", "28 - M'Sila", "29 - Mascara", "30 - Ouargla",
+        "31 - Oran", "32 - El Bayadh", "33 - Illizi", "34 - Bordj Bou Arréridj", "35 - Boumerdès",
+        "36 - El Tarf", "37 - Tindouf", "38 - Tissemsilt", "39 - El Oued", "40 - Khenchela",
+        "41 - Souk Ahras", "42 - Tipaza", "43 - Mila", "44 - Aïn Defla", "45 - Naâma",
+        "46 - Aïn Témouchent", "47 - Ghardaïa", "48 - Relizane", "49 - Timimoun", "50 - Bordj Badji Mokhtar",
+        "51 - Ouled Djellal", "52 - Béni Abbès", "53 - In Salah", "54 - In Guezzam", "55 - Touggourt",
+        "56 - Djanet", "57 - El M'Ghair", "58 - El Meniaa"
+    ];
+
+    let modeActif = "demandes";
+    let metierActif = "Tous";
+    let donneesActuelles = [];
+    let artisanEnCoursEval = null;
+
+    function initialiserWilayas() {
+        const conteneur = document.getElementById('listeCheckboxesWilayas');
+        const selDem = document.getElementById('demWilaya');
+        const selArt = document.getElementById('artWilaya');
+        WILAYAS_ALGERIE.forEach(w => {
+            const lbl = document.createElement('label');
+            lbl.innerHTML = `<input type="checkbox" value="${w}" onchange="majCompteurWilayas()"> <span>${w}</span>`;
+            conteneur.appendChild(lbl);
+            [selDem, selArt].forEach(sel => {
+                if (sel) {
+                    const opt = document.createElement('option');
+                    opt.value = w;
+                    opt.textContent = w;
+                    if (w === "31 - Oran") opt.selected = true;
+                    sel.appendChild(opt);
+                }
+            });
+        });
+    }
+    initialiserWilayas();
+
+    function toggleMenuWilayas() {
+        const panel = document.getElementById('panelWilayas');
+        panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    document.addEventListener('click', function(e) {
+        const box = document.getElementById('boxWilayas');
+        const panel = document.getElementById('panelWilayas');
+        if (box && panel && !box.contains(e.target)) panel.style.display = 'none';
+    });
+
+    function filtrerListeWilayas(texte) {
+        const q = texte.toLowerCase();
+        document.querySelectorAll('#listeCheckboxesWilayas label').forEach(lbl => {
+            lbl.style.display = lbl.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+        });
+    }
+
+    function obtenirWilayasCoches() {
+        return Array.from(document.querySelectorAll('#listeCheckboxesWilayas input:checked')).map(cb => cb.value);
+    }
+
+    function majCompteurWilayas() {
+        const cochees = obtenirWilayasCoches();
+        const span = document.getElementById('texteSelectionWilayas');
+        const slider = document.getElementById('rayon');
+        const checkNat = document.getElementById('toutTerritoire');
+        if (cochees.length === 0) {
+            span.textContent = "🗺️ Filtrer par wilaya(s)";
+            if (slider) slider.disabled = checkNat.checked;
+        } else if (cochees.length === 1) {
+            span.textContent = "📍 " + cochees[0];
+            if (slider) slider.disabled = true;
+        } else {
+            span.textContent = `📍 ${cochees.length} wilayas choisies`;
+            if (slider) slider.disabled = true;
+        }
+    }
+
+    function reinitialiserWilayas() {
+        document.querySelectorAll('#listeCheckboxesWilayas input:checked').forEach(cb => cb.checked = false);
+        majCompteurWilayas();
+        document.getElementById('panelWilayas').style.display = 'none';
+    }
+
+    function basculerNational(checkbox) {
+        const slider = document.getElementById('rayon');
+        const label = document.getElementById('labelRayon');
+        if (slider && obtenirWilayasCoches().length === 0) slider.disabled = checkbox.checked;
+        label.style.opacity = checkbox.checked ? "0.5" : "1";
+    }
+
+    function changerMode(nouveauMode) {
+        document.querySelectorAll('.tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        if (nouveauMode === 'publier') {
+            document.getElementById('tabPublier').classList.add('active');
+            document.getElementById('vueRecherche').style.display = 'none';
+            document.getElementById('vuePublication').style.display = 'block';
+            return;
+        }
+        modeActif = nouveauMode;
+        document.getElementById(nouveauMode === 'demandes' ? 'tabDemandes' : 'tabArtisans').classList.add('active');
+        document.getElementById('vueRecherche').style.display = 'block';
+        document.getElementById('vuePublication').style.display = 'none';
+        lancerRecherche();
+    }
+
+    function basculerFormulaire(type) {
+        document.getElementById('formDemande').style.display = type === 'demande' ? 'grid' : 'none';
+        document.getElementById('formArtisan').style.display = type === 'artisan' ? 'grid' : 'none';
+        document.getElementById('btnSousFormDemande').classList.toggle('active', type === 'demande');
+        document.getElementById('btnSousFormArtisan').classList.toggle('active', type === 'artisan');
+    }
+
+    function choisirMetier(metier, btn) {
+        metierActif = metier;
+        document.querySelectorAll('#filtresMetiers .cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        afficherResultats();
+    }
+
+    function lancerRecherche() {
+        const statut = document.getElementById('statut');
+        const wilayas = obtenirWilayasCoches();
+        const latDef = 35.6971, lonDef = -0.6308;
+        if (wilayas.length > 0) { appelerAPI(latDef, lonDef); return; }
+        statut.textContent = "📡 Recherche en cours...";
+        if ("geolocation" in navigator) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => appelerAPI(pos.coords.latitude, pos.coords.longitude),
+                () => appelerAPI(latDef, lonDef),
+                { timeout: 4000 }
+            );
+        } else {
+            appelerAPI(latDef, lonDef);
+        }
+    }
+
+    async function appelerAPI(lat, lon) {
+        const statut = document.getElementById('statut');
+        const estNational = document.getElementById('toutTerritoire').checked;
+        const wilayas = obtenirWilayasCoches();
+        const rayon = estNational ? 5000 : document.getElementById('rayon').value;
+        const motCle = document.getElementById('motCle').value;
+        try {
+            const rep = await fetch('/api/recherche', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode: modeActif, lat, lon, rayon, mot_cle: motCle, wilayas })
+            });
+            donneesActuelles = await rep.json();
+            afficherResultats();
+        } catch (e) {
+            statut.textContent = "❌ Erreur de connexion avec le serveur.";
+        }
+    }
+
+    function construireBoutonWhatsApp(tel, texteMsg) {
+        if (!tel || tel.trim() === "") return "";
+        let num = tel.replace(/\s+/g, '').replace(/[^0-9+]/g, '');
+        if (num.startsWith("0")) num = "213" + num.substring(1);
+        else if (num.startsWith("+")) num = num.substring(1);
+        return `<a class="card-link whatsapp" href="https://wa.me{num}?text=${encodeURIComponent(texteMsg)}" target="_blank">💬 WhatsApp</a>`;
+    }
+    function afficherResultats() {
+        const grille = document.getElementById('resultats');
+        const statut = document.getElementById('statut');
+        grille.innerHTML = "";
+
+        const liste = donneesActuelles.filter(item =>
+            metierActif === "Tous" || (item.metier || "").toLowerCase() === metierActif.toLowerCase()
+        );
+
+        const libelle = modeActif === 'demandes' ? "demande(s) de travaux trouvée(s)" : "artisan(s) qualifié(s) trouvé(s)";
+        statut.textContent = `🐝 ${liste.length} ${libelle}`;
+
+        liste.forEach(item => {
+            const estExtraitWeb = item.lien_source && item.lien_source.startsWith("http");
+            const urlOrigine = estExtraitWeb ? item.lien_source.split('#')[0] : "";
+            const estDirect = item.lien_source && item.lien_source.startsWith("direct_");
+
+            const visuel = item.url_photo
+                ? `<img src="${item.url_photo}" alt="Photo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="placeholder-img" style="display:none;">🐝 Ruche Artisan</div>`
+                : `<div class="placeholder-img">🐝 ${item.metier || 'Ruche Artisan'}</div>`;
+
+            const carte = document.createElement('div');
+            carte.className = 'card';
+
+            if (modeActif === 'demandes') {
+                const badgeUrgence = item.niveau_urgence === 'Urgent'
+                    ? `<span class="badge badge-urgent">🚨 URGENT</span>`
+                    : `<span class="badge badge-normal">📅 Normal</span>`;
+                const badgeSrc = estExtraitWeb ? `<span class="badge badge-source">🌐 Extrait Web</span>` : `<span></span>`;
+                const btnWa = construireBoutonWhatsApp(item.telephone, `Bonjour ${item.nom_client}, j'ai vu votre demande "${item.titre_besoin}" sur Ruche Artisan et je suis disponible.`);
+                const btnSrc = estExtraitWeb ? `<a class="card-link source" href="${urlOrigine}" target="_blank">Annonce source ↗</a>` : "";
+                const btnCloture = estDirect ? `<button type="button" class="card-link close-btn" onclick="cloturerAnnonce('demande', '${item.id}')">🔒 Clôturer</button>` : "";
+
+                carte.innerHTML = `
+                    <div class="card-img-wrapper"><div class="badges-overlay">${badgeSrc}${badgeUrgence}</div>${visuel}</div>
+                    <div class="card-body">
+                        <div class="card-top-meta"><span class="metier-tag">🛠️ ${item.metier}</span><span class="rating-badge">${item.budget_estime || 'Sur devis'}</span></div>
+                        <h3 class="card-title">${item.titre_besoin}</h3>
+                        <p class="card-desc">${item.description || ''}</p>
+                        <div class="store-info">👤 <strong>${item.nom_client}</strong> — ${item.wilaya} (${item.quartier || ''})<br>📍 À <strong>${item.distance_km} km</strong></div>
+                        <div class="card-actions">${btnWa}${btnSrc}${btnCloture}</div>
+                    </div>`;
+            } else {
+                const noteTxt = item.total_avis > 0 ? `⭐ ${item.note_moyenne}/5 (${item.total_avis})` : "✨ Nouveau";
+                const badgeSrc = estExtraitWeb ? `<span class="badge badge-source">🌐 Extrait Web</span>` : `<span class="badge badge-normal">✅ Inscrit</span>`;
+                const btnWa = construireBoutonWhatsApp(item.telephone, `Bonjour ${item.nom_atelier}, je vous contacte depuis Ruche Artisan concernant vos services (${item.metier}).`);
+                const btnSrc = estExtraitWeb ? `<a class="card-link source" href="${urlOrigine}" target="_blank">Voir profil ↗</a>` : "";
+                const btnCloture = estDirect ? `<button type="button" class="card-link close-btn" onclick="cloturerAnnonce('artisan', '${item.id}')">🔒 Supprimer</button>` : "";
+                const nomSafe = (item.nom_atelier || '').replace(/'/g, "\\'");
+
+                carte.innerHTML = `
+                    <div class="card-img-wrapper"><div class="badges-overlay">${badgeSrc}<span></span></div>${visuel}</div>
+                    <div class="card-body">
+                        <div class="card-top-meta"><span class="metier-tag">👷 ${item.metier}</span><span class="rating-badge">${noteTxt}</span></div>
+                        <h3 class="card-title">${item.nom_atelier}</h3>
+                        <p class="card-desc">${item.description_service || ''}</p>
+                        <div class="store-info">📍 <strong>${item.wilaya}</strong> (${item.quartier || ''}) — À <strong>${item.distance_km} km</strong></div>
+                        <div class="card-actions">
+                            ${btnWa}
+                            <button type="button" class="card-link" onclick="ouvrirModalArtisan('${item.id}', '${nomSafe}')">⭐ Avis</button>
+                            ${btnSrc}${btnCloture}
+                        </div>
+                    </div>`;
+            }
+            grille.appendChild(carte);
+        });
+    }
+
+    function lireImage(input) {
+        return new Promise((resolve) => {
+            if (!input || !input.files || !input.files[0]) { resolve(""); return; }
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.onerror = () => resolve("");
+            r.readAsDataURL(input.files[0]);
+        });
+    }
+
+    async function publierDemande() {
+        const st = document.getElementById('statutDemande');
+        st.textContent = "⏳ Publication en cours...";
+        const img = await lireImage(document.getElementById('demPhoto'));
+        const payload = {
+            nom_client: document.getElementById('demNom').value,
+            code_pin: document.getElementById('demPin').value,
+            wilaya: document.getElementById('demWilaya').value,
+            quartier: document.getElementById('demQuartier').value,
+            telephone: document.getElementById('demTel').value,
+            metier: document.getElementById('demMetier').value,
+            titre_besoin: document.getElementById('demTitre').value,
+            description: document.getElementById('demDesc').value,
+            niveau_urgence: document.getElementById('demUrgence').value,
+            budget_estime: document.getElementById('demBudget').value,
+            image_base64: img
+        };
+        const rep = await fetch('/api/publier-demande', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const res = await rep.json();
+        if (res.succes) {
+            st.textContent = "✅ Demande publiée !";
+            setTimeout(() => changerMode('demandes'), 900);
+        } else { st.textContent = "❌ " + res.erreur; }
+    }
+
+    async function publierArtisan() {
+        const st = document.getElementById('statutArtisan');
+        st.textContent = "⏳ Enregistrement en cours...";
+        const img = await lireImage(document.getElementById('artPhoto'));
+        const payload = {
+            nom_atelier: document.getElementById('artNom').value,
+            code_pin: document.getElementById('artPin').value,
+            wilaya: document.getElementById('artWilaya').value,
+            quartier: document.getElementById('artQuartier').value,
+            telephone: document.getElementById('artTel').value,
+            metier: document.getElementById('artMetier').value,
+            description_service: document.getElementById('artDesc').value,
+            image_base64: img
+        };
+        const rep = await fetch('/api/publier-artisan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const res = await rep.json();
+        if (res.succes) {
+            st.textContent = "✅ Fiche artisan publiée !";
+            setTimeout(() => changerMode('artisans'), 900);
+        } else { st.textContent = "❌ " + res.erreur; }
+    }
+
+    async function cloturerAnnonce(type_cible, id) {
+        const pin = prompt("Entrez le code PIN à 4 chiffres choisi lors de la publication :");
+        if (!pin) return;
+        const rep = await fetch('/api/cloturer-annonce', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type_cible, id, code_pin: pin }) });
+        const res = await rep.json();
+        if (res.succes) { alert("✅ Annonce clôturée."); lancerRecherche(); }
+        else { alert("⚠️ " + res.erreur); }
+    }
+
+    async function ouvrirModalArtisan(id, nom) {
+        artisanEnCoursEval = id;
+        document.getElementById('titreModalArtisan').textContent = "Avis : " + nom;
+        document.getElementById('comAvisArtisan').value = "";
+        document.getElementById('statutAvisArtisan').textContent = "";
+        document.getElementById('modalAvisArtisan').style.display = 'flex';
+        const div = document.getElementById('listeAvisArtisan');
+        div.innerHTML = "Chargement...";
+        const rep = await fetch('/api/avis-artisan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ artisan_id: id }) });
+        const avis = await rep.json();
+        div.innerHTML = avis.length === 0 ? "Aucun avis pour le moment." : avis.map(a => `<div style="padding:8px; border-bottom:1px solid #eee;"><strong>⭐ ${a.note}/5</strong><p style="margin:4px 0 0 0;">${a.commentaire || ''}</p></div>`).join('');
+    }
+
+    function fermerModalArtisan() { document.getElementById('modalAvisArtisan').style.display = 'none'; }
+
+    async function envoyerAvisArtisan() {
+        let emp = localStorage.getItem('ra_client_id');
+        if (!emp) { emp = 'ra_' + Math.random().toString(36).substring(2); localStorage.setItem('ra_client_id', emp); }
+        const st = document.getElementById('statutAvisArtisan');
+        st.textContent = "⏳ Enregistrement...";
+        const rep = await fetch('/api/noter-artisan', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                artisan_id: artisanEnCoursEval,
+                note: document.getElementById('noteArtisan').value,
+                commentaire: document.getElementById('comAvisArtisan').value,
+                empreinte_client: emp
+            })
+        });
+        const res = await rep.json();
+        if (res.succes) {
+            st.textContent = "✅ Avis enregistré !";
+            setTimeout(() => { fermerModalArtisan(); lancerRecherche(); }, 900);
+        } else {
+            st.textContent = "⚠️ " + res.erreur;
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('a[href*="wa.me"]').forEach(a => {
+            a.href = "https://wa.me" + encodeURIComponent("Bonjour Admin Ruche Artisan, je vous contacte au sujet de la plateforme.");
+        });
+        document.querySelectorAll('a[href*="gmail.com"]').forEach(a => {
+            a.href = "mailto:deserteagledhm964@https://gmail.com" + encodeURIComponent("Contact Ruche Artisan Algérie");
+        });
+        document.getElementById('toutTerritoire').checked = true;
+        basculerNational(document.getElementById('toutTerritoire'));
+        lancerRecherche();
+    });
+</script>
+</body>
+</html>
