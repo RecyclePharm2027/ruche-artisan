@@ -7,7 +7,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from supabase import create_client
 from google import genai
 
-SUPABASE_URL = (os.environ.get("https://zbujqmalfrncbkcqtfhy.supabase.co") or "https://supabase.co").strip()
+SUPABASE_URL = "https://zbujqmalfrncbkcqtfhy.supabase.co"
 SUPABASE_KEY = (os.environ.get("SUPABASE_KEY") or "").strip()
 GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 
