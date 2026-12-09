@@ -9,8 +9,8 @@ from google import genai
 
 ID_PROJET_SUPABASE = "zbujqmalfrncbkcqtfhy"
 SUPABASE_URL = f"https://{ID_PROJET_SUPABASE}.supabase.co"
-SUPABASE_KEY = os.environ.get("secrets.SUPABASE_KEY")
-GEMINI_API_KEY = os.environ.get("secrets.GEMINI_API_KEY")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 client_ia = genai.Client(api_key=GEMINI_API_KEY)
