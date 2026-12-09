@@ -7,11 +7,12 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from supabase import create_client
 from google import genai
 
-SUPABASE_URL = "https://zbujqmalfrncbkcqtfhy.supabase.co"
+ID_PROJET_SUPABASE = "zbujqmalfrncbkcqtfhy"
+SUPABASE_URL = f"https://{ID_PROJET_SUPABASE}.supabase.co"
 SUPABASE_KEY = (os.environ.get("SUPABASE_KEY") or "").strip()
 GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 
-print(f"DEBUG CONFIG -> URL: {SUPABASE_URL} | KEY presente: {bool(SUPABASE_KEY)} | GEMINI presente: {bool(GEMINI_API_KEY)}", flush=True)
+print(f"DEBUG CONFIG -> URL: {SUPABASE_URL} | KEY debut: {SUPABASE_KEY[:12]}... | GEMINI: {bool(GEMINI_API_KEY)}", flush=True)
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_KEY else None
 client_ia = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
