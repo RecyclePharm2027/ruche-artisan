@@ -67,23 +67,30 @@ def analyser_annonces_avec_ia(texte_page, nom_source, wilaya_defaut, quartier_de
 
 async def aspirer_page(url):
     async with async_playwright() as p:
-        navigateur = await p.chromium.launch(headless=True)
-        contexte = await navigateur.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        navigateur = await p.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
         )
+        contexte = await navigateur.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+            viewport={"width": 1366, "height": 768},
+            locale="fr-FR"
+        )
+        await contexte.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => undefined})")
         page = await contexte.new_page()
         try:
             print(f"🌐 Navigation vers : {url}")
-            await page.goto(url, timeout=45000, wait_until="domcontentloaded")
-            await page.wait_for_timeout(4000)
+            await page.goto(url, timeout=60000, wait_until="networkidle")
+            await page.wait_for_timeout(6000)
             for _ in range(3):
                 await page.mouse.wheel(0, 1500)
-                await page.wait_for_timeout(1200)
+                await page.wait_for_timeout(1500)
             html = await page.content()
             soupe = BeautifulSoup(html, "html.parser")
-            for tag in soupe(["script", "style", "noscript", "header", "footer"]):
+            for tag in soupe(["script", "style", "noscript"]):
                 tag.decompose()
             texte = "\n".join([ligne.strip() for ligne in soupe.get_text("\n").splitlines() if len(ligne.strip()) > 3])
+            print(f"📄 Longueur texte extrait : {len(texte)} caractères")
             return texte
         except Exception as e:
             print(f"❌ Erreur navigation sur {url} : {e}")
