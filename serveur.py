@@ -37,7 +37,7 @@ def verifier_moderation_ia(texte, image_base64=""):
             "Vérifie si ce contenu est légitime et respectueux (pas d'insultes, pas de contenu illégal, sexuel, politique ou spam). "
             f"Texte : '{texte}'. Réponds UNIQUEMENT par 'OK' ou 'REFUS: motif court'."
         )
-        rep = client_ia.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        rep = client_ia.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
         decision = rep.text.strip()
         if decision.upper().startswith("REFUS"):
             return False, decision.replace("REFUS:", "").strip()
