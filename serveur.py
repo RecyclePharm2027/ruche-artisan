@@ -11,8 +11,10 @@ SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "https://supabase.co").strip()
 SUPABASE_KEY = (os.environ.get("SUPABASE_KEY") or "").strip()
 GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-client_ia = genai.Client(api_key=AQ.Ab8RN6Jkrv9sNrXfak3FLEFw9HWCsXhQ2gaM3MoAucRx0XtJ3Q) if GEMINI_API_KEY else None
+print(f"DEBUG CONFIG -> URL: {SUPABASE_URL} | KEY presente: {bool(SUPABASE_KEY)} | GEMINI presente: {bool(GEMINI_API_KEY)}", flush=True)
+
+supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_KEY else None
+client_ia = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 def calculer_distance_km(lat1, lon1, lat2, lon2):
     try:
