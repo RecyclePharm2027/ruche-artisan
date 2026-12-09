@@ -50,7 +50,7 @@ def analyser_annonces_avec_ia(texte_page, nom_source, wilaya_defaut, quartier_de
     Texte à analyser :
     {texte_page[:14000]}
     """
-   modeles = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
+    modeles = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
     for modele in modeles:
         try:
             rep = client_ia.models.generate_content(model=modele, contents=prompt)
