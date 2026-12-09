@@ -7,7 +7,8 @@ from playwright.async_api import async_playwright
 from supabase import create_client
 from google import genai
 
-SUPABASE_URL = os.environ.get("secrets.SUPABASE_URL")
+ID_PROJET_SUPABASE = "zbujqmalfrncbkcqtfhy"
+SUPABASE_URL = f"https://{ID_PROJET_SUPABASE}.supabase.co"
 SUPABASE_KEY = os.environ.get("secrets.SUPABASE_KEY")
 GEMINI_API_KEY = os.environ.get("secrets.GEMINI_API_KEY")
 
