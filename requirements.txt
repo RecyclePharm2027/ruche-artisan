@@ -1,4 +1,2 @@
 supabase
 google-genai
-playwright
-beautifulsoup4
