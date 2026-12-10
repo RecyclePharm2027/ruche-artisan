@@ -74,7 +74,7 @@ async def aspirer_via_recherche_indexee(contexte, nom_source, url_cible, wilaya_
         wilaya_nom = wilaya_defaut.split("-")[-1].strip() if "-" in wilaya_defaut else "Algérie"
         domaine = "site:ouedkniss.com" if "ouedkniss" in url_cible.lower() else ("site:facebook.com" if "facebook" in url_cible.lower() else "")
         requete = f"{domaine} {mots} {wilaya_nom} service telephone".strip()
-        url_ddg = f"https://duckduckgo.com{urllib.parse.quote(requete)}"
+        url_ddg = "https://duckduckgo.com" + urllib.parse.quote(requete)
         print(f"🔎 Relais recherche indexée : {requete}")
         await page.goto(url_ddg, timeout=45000, wait_until="domcontentloaded")
         await page.wait_for_timeout(3000)
