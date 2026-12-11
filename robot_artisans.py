@@ -1,197 +1,210 @@
 import os
 import json
 import time
-import requests
-from supabase import create_client
+from typing import List, Optional
+from pydantic import BaseModel, Field
 from google import genai
+from google.genai import types
+from supabase import create_client, Client
 
-ID_PROJET_SUPABASE = "zbujqmalfrncbkcqtfhy"
-SUPABASE_URL = f"https://{ID_PROJET_SUPABASE}.supabase.co"
-SUPABASE_KEY = (os.environ.get("SUPABASE_KEY") or "").strip()
-GEMINI_API_KEY = (os.environ.get("GEMINI_API_KEY") or "").strip()
+# ==============================================================================
+# 1. CONFIGURATION & INITIALISATION
+# ==============================================================================
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://zbujqmalfrncbkcqtfhy.supabase.co")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-client_ia = genai.Client(api_key=GEMINI_API_KEY)
+# Modèle valide sur votre compte (rapide et supporte le Search Grounding)
+MODEL_ID = "gemini-3.8-flash"
 
-METIERS_VALIDES = [
-    "Maçonnerie", "Électricité", "Plomberie", "Peinture & Déco",
-    "Climatisation & Froid", "Menuiserie Bois/Alu", "Ferronnerie & Soudure",
-    "Carrelage & Faïence", "Étanchéité & Toiture", "Dépannage & Multiservices"
-]
+if not SUPABASE_KEY or not GEMINI_API_KEY:
+    raise ValueError("Les variables d'environnement SUPABASE_KEY et GEMINI_API_KEY sont obligatoires.")
 
-def interroger_api_ouedkniss(mot_cle):
-    url_api = "https://ouedkniss.com"
-    headers = {
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        "Origin": "https://ouedkniss.com",
-        "Referer": "https://ouedkniss.com"
-    }
-    requete_gql = {
-        "query": """
-        query SearchQuery($q: String, $page: Int) {
-          search(filter: { q: $q, categorySlug: "services", page: $page, count: 15 }) {
-            announcements {
-              data {
-                id
-                title
-                slug
-                description
-                pricePreview
-                cities { name wilaya { name code } }
-                contact { phones }
-              }
-            }
-          }
-        }
-        """,
-        "variables": {"q": mot_cle, "page": 1}
-    }
-    try:
-        rep = requests.post(url_api, json=requete_gql, headers=headers, timeout=20)
-        if rep.status_code == 200:
-            data = rep.json()
-            annonces = data.get("data", {}).get("search", {}).get("announcements", {}).get("data", [])
-            lignes = []
-            for a in annonces:
-                titre = a.get("title", "")
-                desc = a.get("description", "")
-                villes = a.get("cities") or []
-                wilaya_txt = ""
-                commune_txt = ""
-                if villes:
-                    commune_txt = villes[0].get("name", "")
-                    w = villes[0].get("wilaya") or {}
-                    if w.get("code") and w.get("name"):
-                        wilaya_txt = f"{str(w.get('code')).zfill(2)} - {w.get('name')}"
-                tels = (a.get("contact") or {}).get("phones") or []
-                tel_txt = tels[0] if tels else ""
-                lien = f"https://ouedkniss.com{a.get('slug', '')}-{a.get('id', '')}"
-                lignes.append(
-                    f"TITRE: {titre}\nDESCRIPTION: {desc[:300]}\nWILAYA: {wilaya_txt} | COMMUNE: {commune_txt}\nTEL: {tel_txt}\nLIEN: {lien}\n---"
-                )
-            return "\n".join(lignes)
-    except Exception as e:
-        print(f"⚠️ Erreur API directe Ouedkniss ({mot_cle}) : {e}")
-    return ""
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+client = genai.Client(api_key=GEMINI_API_KEY)
 
-def analyser_annonces_avec_ia(texte_page, nom_source, wilaya_defaut, quartier_defaut, url_secours):
+
+# ==============================================================================
+# 2. SCHÉMAS PYDANTIC POUR LA STRUCTURATION JSON STRICTE
+# ==============================================================================
+class ArtisanItem(BaseModel):
+    nom: str = Field(description="Nom de l'artisan, de l'entreprise ou titre de l'offre")
+    metier: str = Field(description="Catégorie principale : Plomberie, Électricité, Maçonnerie, Peinture, Climatisation, Menuiserie, etc.")
+    wilaya: str = Field(description="Wilaya en Algérie (ex: Alger, Oran, Constantine, Blida, Sétif, Tizi Ouzou...)")
+    commune: Optional[str] = Field(default=None, description="Commune ou quartier si précisé")
+    telephone: Optional[str] = Field(default=None, description="Numéro de téléphone algérien (05, 06, 07, 02...) si visible")
+    description: str = Field(description="Résumé des services proposés et expérience")
+    source_url: Optional[str] = Field(default=None, description="URL de l'annonce source (Ouedkniss, Facebook, annuaire)")
+    source_nom: str = Field(description="Nom de la plateforme : Ouedkniss, Facebook, Annuaire, etc.")
+
+
+class DemandeServiceItem(BaseModel):
+    titre: str = Field(description="Titre court du besoin (ex: Recherche plombier urgence fuite)")
+    categorie: str = Field(description="Catégorie de travaux : Plomberie, Électricité, Rénovation, Climatisation, etc.")
+    wilaya: str = Field(description="Wilaya en Algérie où se situent les travaux")
+    commune: Optional[str] = Field(default=None, description="Commune ou quartier")
+    description: str = Field(description="Détails de la demande de travaux")
+    contact_telephone: Optional[str] = Field(default=None, description="Numéro de téléphone du demandeur si visible")
+    budget_estime: Optional[str] = Field(default=None, description="Budget mentionné en DZD si disponible")
+    source_url: Optional[str] = Field(default=None, description="URL de la publication")
+    source_nom: str = Field(description="Origine : Ouedkniss, Facebook, Forum, etc.")
+
+
+class ExtractionResult(BaseModel):
+    artisans: List[ArtisanItem] = Field(default_factory=list)
+    demandes: List[DemandeServiceItem] = Field(default_factory=list)
+
+
+# ==============================================================================
+# 3. RECHERCHE EN TEMPS RÉEL VIA GEMINI + GOOGLE SEARCH GROUNDING
+# ==============================================================================
+def rechercher_et_extraire(requete_cible: str) -> ExtractionResult:
+    """
+    Interroge Google Search via Gemini Grounding et extrait des données structurées.
+    """
     prompt = f"""
-    Tu es un extracteur expert pour 'Ruche Artisan', une plateforme de mise en relation entre demandeurs de services et artisans en Algérie.
-    Analyse les annonces ci-dessous provenant de '{nom_source}' (Wilaya par défaut: {wilaya_defaut}, Quartier: {quartier_defaut}).
+    Tu es un robot d'extraction de données spécialisé dans le secteur du bâtiment, de la rénovation et du dépannage en Algérie pour la plateforme "Ruche Artisan".
+    
+    Effectue une recherche web approfondie pour trouver des annonces publiques RÉCENTES correspondant à :
+    "{requete_cible}"
+    
+    Cible prioritairement les résultats publics provenant de :
+    - Ouedkniss (rubrique Services / Travaux / Maintenance)
+    - Publications publiques Facebook (groupes d'entraide, travaux, artisans en Algérie)
+    - Annuaires professionnels algériens et sites de petites annonces
+    
+    Consignes strictes :
+    1. Sépare clairement les OFFRES DE SERVICES (Artisans qui proposent leurs prestations) des DEMANDES DE TRAVAUX (Particuliers ou entreprises qui cherchent un artisan).
+    2. Normalise le nom de la Wilaya (ex: "Alger", "Oran", "Blida", "Constantine", "Sétif", "Béjaïa", "Annaba"). Si la wilaya n'est pas claire, indique "Non précisée".
+    3. Extrais les numéros de téléphone algériens uniquement s'ils apparaissent explicitement dans l'annonce publique (format 05XX..., 06XX..., 07XX...). Ne les invente jamais.
+    4. Inclus l'URL source lorsque disponible dans les résultats de recherche.
+    """
 
-    Extrais UNIQUEMENT les vraies annonces liées aux travaux, dépannages, bâtiment ou artisanat en Algérie.
-    Classe chaque annonce dans :
-    - "DEMANDE" : un particulier ou client cherche un artisan ou une intervention.
-    - "OFFRE" : un artisan ou technicien propose ses services.
+    try:
+        response = client.models.generate_content(
+            model=MODEL_ID,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                # Activation du Google Search Grounding en temps réel
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                # Forçage de la sortie JSON stricte selon le schéma Pydantic
+                response_mime_type="application/json",
+                response_schema=ExtractionResult,
+                temperature=0.1,
+            ),
+        )
 
-    Réponds STRICTEMENT en JSON valide (une liste d'objets) avec les champs suivants :
-    [
-      {{
-        "type": "DEMANDE" ou "OFFRE",
-        "nom_contact": "Nom du client ou de l'atelier/artisan (ou 'Particulier' / 'Artisan qualifié')",
-        "metier": "Choisir parmi : {', '.join(METIERS_VALIDES)}",
-        "titre": "Titre court et clair du besoin ou du service",
-        "description": "Résumé utile (détails, expérience, disponibilité)",
-        "wilaya": "Format 'XX - NomWilaya' (ex: '31 - Oran', '16 - Alger') ou '{wilaya_defaut}' si vide",
-        "quartier": "Commune ou quartier précis ou '{quartier_defaut}'",
-        "telephone": "Numéro algérien détecté (05..., 06..., 07...) ou chaîne vide ''",
-        "urgence": "Urgent" si le texte mentionne urgence/fuite/panne immédiate, sinon "Normal",
-        "budget_ou_tarif": "Prix ou 'Sur devis'",
-        "lien_annonce": "URL exacte trouvée dans LIEN, sinon '{url_secours}'"
-      }}
+        if response.text:
+            data_dict = json.loads(response.text)
+            return ExtractionResult(**data_dict)
+            
+    except Exception as e:
+        print(f"[ERREUR GEMINI] Échec sur la requête '{requete_cible}' : {e}")
+        
+    return ExtractionResult()
+
+
+# ==============================================================================
+# 4. ENREGISTREMENT DANS SUPABASE (AVEC DÉDUPLICATION SIMPLE)
+# ==============================================================================
+def sauvegarder_dans_supabase(resultat: ExtractionResult):
+    artisans_ajoutes = 0
+    demandes_ajoutees = 0
+
+    # --- Insertion des Artisans ---
+    for art in resultat.artisans:
+        payload = {
+            "nom": art.nom[:150],
+            "metier": art.metier[:100],
+            "wilaya": art.wilaya[:50],
+            "commune": art.commune[:100] if art.commune else None,
+            "telephone": art.telephone[:30] if art.telephone else None,
+            "description": art.description,
+            "source_url": art.source_url,
+            "source_nom": art.source_nom[:50],
+        }
+        try:
+            # Vérification simple pour éviter les doublons exacts (même téléphone ou même URL)
+            existe = False
+            if art.telephone:
+                check = supabase.table("artisans").select("id").eq("telephone", art.telephone).execute()
+                if check.data:
+                    existe = True
+            elif art.source_url:
+                check = supabase.table("artisans").select("id").eq("source_url", art.source_url).execute()
+                if check.data:
+                    existe = True
+
+            if not existe:
+                supabase.table("artisans").insert(payload).execute()
+                artisans_ajoutes += 1
+        except Exception as e:
+            print(f"[ERREUR SUPABASE - ARTISAN] {art.nom} : {e}")
+
+    # --- Insertion des Demandes de services ---
+    for dem in resultat.demandes:
+        payload = {
+            "titre": dem.titre[:150],
+            "categorie": dem.categorie[:100],
+            "wilaya": dem.wilaya[:50],
+            "commune": dem.commune[:100] if dem.commune else None,
+            "description": dem.description,
+            "contact_telephone": dem.contact_telephone[:30] if dem.contact_telephone else None,
+            "budget_estime": dem.budget_estime[:50] if dem.budget_estime else None,
+            "source_url": dem.source_url,
+            "source_nom": dem.source_nom[:50],
+        }
+        try:
+            existe = False
+            if dem.source_url:
+                check = supabase.table("demandes_services").select("id").eq("source_url", dem.source_url).execute()
+                if check.data:
+                    existe = True
+
+            if not existe:
+                supabase.table("demandes_services").insert(payload).execute()
+                demandes_ajoutees += 1
+        except Exception as e:
+            print(f"[ERREUR SUPABASE - DEMANDE] {dem.titre} : {e}")
+
+    return artisans_ajoutes, demandes_ajoutees
+
+
+# ==============================================================================
+# 5. EXÉCUTION PRINCIPALE (BATCH DE REQUÊTES CIBLÉES)
+# ==============================================================================
+def main():
+    print("=== Démarrage du robot Ruche Artisan (Gemini Search Grounding) ===")
+    
+    # Liste de requêtes rotatives couvrant les métiers clés et grandes wilayas
+    requetes = [
+        "site:ouedkniss.com/services plombier chauffagiste Alger Blida",
+        "site:ouedkniss.com/services electricien batiment climatisation Oran",
+        "site:ouedkniss.com/services maconnerie peinture renovation Constantine Setif",
+        "recherche plombier OR electricien OR macon urgent Algerie Facebook",
+        "artisan menuisier aluminium PVC ferronnerie Algerie numero telephone",
+        "demande devis travaux renovation appartement villa Alger Oran",
     ]
 
-    Contenu à analyser :
-    {texte_page[:14000]}
-    """
-    modeles = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]
-    for modele in modeles:
-        try:
-            rep = client_ia.models.generate_content(model=modele, contents=prompt)
-            brut = rep.text.strip()
-            if "```json" in brut:
-                brut = brut.split("```json")[1].split("```")[0].strip()
-            elif "```" in brut:
-                brut = brut.split("```")[1].split("```")[0].strip()
-            return json.loads(brut)
-        except Exception as e:
-            print(f"⚠️ Modèle {modele} indisponible ({e}), essai suivant...")
-            time.sleep(2)
-    return []
+    total_artisans = 0
+    total_demandes = 0
 
-def executer_robot():
-    print("🐝 Démarrage du robot d'extraction Ruche Artisan (Mode API Rapide)...")
-    rep_sources = supabase.table("sources_services").select("*").eq("actif", True).execute()
-    sources = rep_sources.data or []
+    for idx, req in enumerate(requetes, start=1):
+        print(f"\n[{idx}/{len(requetes)}] Recherche en cours : {req}")
+        resultat = rechercher_et_extraire(req)
+        print(f"   -> Trouvés : {len(resultat.artisans)} artisans, {len(resultat.demandes)} demandes.")
+        
+        if resultat.artisans or resultat.demandes:
+            n_art, n_dem = sauvegarder_dans_supabase(resultat)
+            total_artisans += n_art
+            total_demandes += n_dem
+            print(f"   -> Enregistrés (nouveaux) : +{n_art} artisans, +{n_dem} demandes.")
+        
+        # Pause courte entre les requêtes pour respecter les limites de taux (RPM)
+        time.sleep(3)
 
-    if not sources:
-        print("ℹ️ Aucune source active dans 'sources_services'.")
-        return
+    print(f"\n=== Terminé ! Bilan : +{total_artisans} artisans | +{total_demandes} demandes ajoutés ===")
 
-    for src in sources:
-        url = src["url_source"]
-        nom = src["nom_source"]
-        wilaya_def = src.get("wilaya_defaut", "31 - Oran")
-        quartier_def = src.get("quartier_defaut", "Algérie")
-        lat = src.get("latitude", 35.6971)
-        lon = src.get("longitude", -0.6308)
-
-        mot_cle = nom.split("-")[-1].strip() if "-" in nom else nom
-        print(f"🔎 Extraction API pour : {nom} (mot-clé: {mot_cle})...")
-        texte_brut = interroger_api_ouedkniss(mot_cle)
-        print(f"📄 Contenu récupéré : {len(texte_brut)} caractères")
-
-        if len(texte_brut) < 50:
-            continue
-
-        annonces = analyser_annonces_avec_ia(texte_brut, nom, wilaya_def, quartier_def, url)
-        print(f"✅ {len(annonces)} annonce(s) pertinente(s) classée(s) par l'IA.")
-
-        for item in annonces:
-            type_ann = item.get("type", "").upper()
-            titre = item.get("titre", "").strip()
-            if not titre:
-                continue
-
-            lien_reel = item.get("lien_annonce", url).strip() or url
-            identifiant_source = f"{lien_reel}#{titre[:30].lower().replace(' ', '_')}"
-
-            try:
-                if type_ann == "DEMANDE":
-                    supabase.table("demandes_services").upsert({
-                        "nom_client": item.get("nom_contact", "Particulier"),
-                        "telephone": item.get("telephone", ""),
-                        "wilaya": item.get("wilaya", wilaya_def),
-                        "quartier": item.get("quartier", quartier_def),
-                        "latitude": lat,
-                        "longitude": lon,
-                        "metier": item.get("metier", "Dépannage & Multiservices"),
-                        "titre_besoin": titre,
-                        "description": item.get("description", ""),
-                        "niveau_urgence": item.get("urgence", "Normal"),
-                        "budget_estime": item.get("budget_ou_tarif", ""),
-                        "lien_source": identifiant_source,
-                        "statut": "Ouverte"
-                    }, on_conflict="lien_source").execute()
-                    print(f"  📋 [DEMANDE] {titre}")
-
-                elif type_ann == "OFFRE":
-                    supabase.table("artisans").upsert({
-                        "nom_atelier": item.get("nom_contact", "Artisan Qualifié"),
-                        "metier": item.get("metier", "Dépannage & Multiservices"),
-                        "wilaya": item.get("wilaya", wilaya_def),
-                        "quartier": item.get("quartier", quartier_def),
-                        "telephone": item.get("telephone", ""),
-                        "latitude": lat,
-                        "longitude": lon,
-                        "description_service": f"{titre} — {item.get('description', '')}".strip(" —"),
-                        "lien_source": identifiant_source,
-                        "verifie": False
-                    }, on_conflict="lien_source").execute()
-                    print(f"  👷 [OFFRE ARTISAN] {item.get('nom_contact')} ({item.get('metier')})")
-            except Exception as e:
-                print(f"  ⚠️ Erreur insertion : {e}")
 
 if __name__ == "__main__":
-    executer_robot()
+    main()
