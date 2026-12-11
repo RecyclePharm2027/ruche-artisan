@@ -285,7 +285,8 @@ def collecter_donnees_ouvertes(sources: List[dict]) -> List[dict]:
         ]
 
         for rss_url in requetes_rss:
-            try:                resp = requests.get(rss_url, headers=headers, timeout=12)
+            try:                
+                resp = requests.get(rss_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text.strip():
                     root = ET.fromstring(resp.text)
                     for item in root.findall(".//item")[:7]:
