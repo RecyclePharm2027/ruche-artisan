@@ -37,7 +37,7 @@ class ArtisanItem(BaseModel):
 
 
 class DemandeServiceItem(BaseModel):
-    nom_client: str = Field(description="Nom ou pseudo du demandeur (ou 'Particulier' si anonyme)")
+    nom_client: str = Field(description="Nom ou pseudo du demandeur (ou 'Client Ruche' si anonyme)")
     metier: str = Field(description="Métier recherché : Plomberie, Électricité, Maçonnerie, Climatisation, etc.")
     titre_besoin: str = Field(description="Titre court du besoin (ex: Recherche plombier urgence fuite)")
     wilaya: str = Field(description="Wilaya en Algérie où se situent les travaux")
@@ -55,7 +55,82 @@ class ExtractionResult(BaseModel):
 
 
 # ==============================================================================
-# 3. RECHERCHE EN TEMPS RÉEL VIA GEMINI + GOOGLE SEARCH GROUNDING
+# 3. CHARGEMENT DYNAMIQUE DES REQUÊTES DEPUIS `sources_services`
+# ==============================================================================
+REQUETES_SECOURS = [
+    "site:ouedkniss.com/services plombier chauffagiste Alger Blida",
+    "site:ouedkniss.com/services electricien batiment climatisation Oran",
+    "site:ouedkniss.com/services maconnerie peinture renovation Constantine Setif",
+    "recherche plombier OR electricien OR macon urgent Algerie Facebook",
+    "artisan menuisier aluminium PVC ferronnerie Algerie numero telephone",
+    "demande devis travaux renovation appartement villa Alger Oran",
+]
+
+
+def charger_requetes_depuis_supabase() -> List[str]:
+    """
+    Lit les URLs, mots-clés ou requêtes configurés dans la table `sources_services`.
+    S'adapte automatiquement aux noms de colonnes courants et ignore les lignes inactives.
+    """
+    try:
+        response = supabase.table("sources_services").select("*").execute()
+        lignes = response.data or []
+    except Exception as e:
+        print(f"[AVERTISSEMENT] Impossible de lire `sources_services` ({e}). Utilisation des requêtes de secours.")
+        return REQUETES_SECOURS
+
+    requetes_dynamiques = []
+
+    for row in lignes:
+        # 1. Ignorer la source si un indicateur booléen d'activation est explicitement False
+        est_actif = True
+        for cle_etat in ("actif", "active", "est_actif", "enabled"):
+            if cle_etat in row and row[cle_etat] is False:
+                est_actif = False
+                break
+        if not est_actif:
+            continue
+
+        # 2. Extraire la requête explicite, les mots-clés ou l'URL cible
+        requete_directe = (
+            row.get("requete")
+            or row.get("query")
+            or row.get("mots_cles")
+            or row.get("mot_cle")
+            or row.get("keywords")
+        )
+        url_cible = (
+            row.get("url")
+            or row.get("lien")
+            or row.get("lien_source")
+            or row.get("url_source")
+        )
+        metier_cible = row.get("metier") or row.get("categorie") or ""
+        wilaya_cible = row.get("wilaya") or ""
+
+        # Construction intelligente de la chaîne de recherche Google Grounding
+        if requete_directe and url_cible:
+            domaine = url_cible.replace("https://", "").replace("http://", "").rstrip("/")
+            requetes_dynamiques.append(f"site:{domaine} {requete_directe} {metier_cible} {wilaya_cible}".strip())
+        elif requete_directe:
+            requetes_dynamiques.append(f"{requete_directe} {metier_cible} {wilaya_cible} Algerie".strip())
+        elif url_cible:
+            domaine = url_cible.replace("https://", "").replace("http://", "").rstrip("/")
+            contexte = f"{metier_cible} {wilaya_cible}".strip() or "artisan travaux depannage services Algerie"
+            requetes_dynamiques.append(f"site:{domaine} {contexte}".strip())
+        elif metier_cible or wilaya_cible:
+            requetes_dynamiques.append(f"artisan {metier_cible} {wilaya_cible} Algerie telephone".strip())
+
+    if not requetes_dynamiques:
+        print("[INFO] Aucune source active trouvée dans `sources_services`. Utilisation des requêtes de secours.")
+        return REQUETES_SECOURS
+
+    print(f"[INFO] {len(requetes_dynamiques)} requête(s) chargée(s) dynamiquement depuis `sources_services`.")
+    return requetes_dynamiques
+
+
+# ==============================================================================
+# 4. RECHERCHE EN TEMPS RÉEL VIA GEMINI + GOOGLE SEARCH GROUNDING
 # ==============================================================================
 def rechercher_et_extraire(requete_cible: str) -> ExtractionResult:
     prompt = f"""
@@ -100,7 +175,7 @@ def rechercher_et_extraire(requete_cible: str) -> ExtractionResult:
 
 
 # ==============================================================================
-# 4. ENREGISTREMENT DANS SUPABASE (COLONNES EXACTES)
+# 5. ENREGISTREMENT DANS SUPABASE (COLONNES EXACTES)
 # ==============================================================================
 def sauvegarder_dans_supabase(resultat: ExtractionResult):
     artisans_ajoutes = 0
@@ -169,19 +244,12 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
 
 
 # ==============================================================================
-# 5. EXÉCUTION PRINCIPALE
+# 6. EXÉCUTION PRINCIPALE
 # ==============================================================================
 def main():
     print("=== Démarrage du robot Ruche Artisan (Gemini Search Grounding) ===")
     
-    requetes = [
-        "site:ouedkniss.com/services plombier chauffagiste Alger Blida",
-        "site:ouedkniss.com/services electricien batiment climatisation Oran",
-        "site:ouedkniss.com/services maconnerie peinture renovation Constantine Setif",
-        "recherche plombier OR electricien OR macon urgent Algerie Facebook",
-        "artisan menuisier aluminium PVC ferronnerie Algerie numero telephone",
-        "demande devis travaux renovation appartement villa Alger Oran",
-    ]
+    requetes = charger_requetes_depuis_supabase()
 
     total_artisans = 0
     total_demandes = 0
