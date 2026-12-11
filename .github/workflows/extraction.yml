@@ -1,29 +1,35 @@
 name: Extraction Automatique Ruche Artisan
 
 on:
+  # Exécution automatique toutes les 6 heures
   schedule:
     - cron: '0 */6 * * *'
+  # Permet le déclenchement manuel depuis l'onglet Actions de GitHub
   workflow_dispatch:
 
 jobs:
-  aspirer:
+  run-extraction:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+
     steps:
-      - name: Récupérer le code
+      - name: Récupérer le code du dépôt
         uses: actions/checkout@v4
 
-      - name: Installer Python
+      - name: Configurer Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
       - name: Installer les dépendances
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Lancer le robot d'extraction
+      - name: Lancer le robot d'extraction (Gemini Search Grounding)
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://zbujqmalfrncbkcqtfhy.supabase.co
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python robot_artisans.py
+        run: |
+          python robot_artisans.py
