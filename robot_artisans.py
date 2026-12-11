@@ -274,14 +274,15 @@ def collecter_donnees_ouvertes(sources: List[dict]) -> List[dict]:
         except Exception as e:
             print(f"[INFO ANNUAIRE] {url_ann} : {e}")
 
-    # 2. Flux RSS ouverts ciblant prestations, sociétés, contacts et demandes clients en Algérie
+requete_demandes = f'("cherche {premier_mot}" OR "besoin d un {premier_mot}" OR "recherche {premier_mot}" OR "devis {premier_mot}") Algérie'
+
+        # 2. Flux RSS ouverts ciblant prestations, sociétés, contacts et demandes clients en Algérie
         requetes_rss = [
             f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (entreprise OR société OR service OR dépannage OR installation)')}&hl=fr&gl=DZ&ceid=DZ:fr",
             f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (appel d offres OR chantier OR travaux OR rénovation)')}&hl=fr&gl=DZ&ceid=DZ:fr",
-            f"https://news.google.com/rss/search?q={quote_plus('("cherche ' + premier_mot + '" OR "besoin d un ' + premier_mot + '" OR "recherche ' + premier_mot + '" OR "devis ' + premier_mot + '") Algérie')}&hl=fr&gl=DZ&ceid=DZ:fr",
+            f"https://news.google.com/rss/search?q={quote_plus(requete_demandes)}&hl=fr&gl=DZ&ceid=DZ:fr",
             f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie (05 OR 06 OR 07 OR service OR entreprise)')}&format=rss",
-        ]        for rss_url in requetes_rss:
-            try:
+        ]            try:
                 resp = requests.get(rss_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text.strip():
                     root = ET.fromstring(resp.text)
