@@ -18,7 +18,6 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://zbujqmalfrncbkcqtfhy.supa
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Modèle standard (quota gratuit large, sans outil Google Search Grounding)
 MODELES_DISPONIBLES = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 
 if not SUPABASE_KEY or not GEMINI_API_KEY:
@@ -32,17 +31,17 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 # 2. SCHÉMAS PYDANTIC ALIGNÉS SUR VOS TABLES SUPABASE
 # ==============================================================================
 class ArtisanItem(BaseModel):
-    nom_atelier: str = Field(description="Nom de l'artisan, de l'atelier ou titre de l'offre")
+    nom_atelier: str = Field(description="Nom de l'artisan, de l'entreprise ou titre de l'offre")
     metier: str = Field(description="Catégorie principale : Plomberie, Électricité, Maçonnerie, Peinture, Climatisation, Menuiserie, etc.")
     wilaya: str = Field(description="Wilaya en Algérie (ex: Alger, Oran, Constantine, Blida, Sétif...)")
     quartier: Optional[str] = Field(default=None, description="Quartier, commune ou secteur si précisé")
-    telephone: Optional[str] = Field(default=None, description="Numéro de téléphone algérien (05, 06, 07, 02...) si visible")
+    telephone: Optional[str] = Field(default=None, description="Numéro de téléphone algérien (05, 06, 07, 02, 03, 04...) si visible")
     description_service: str = Field(description="Résumé des services proposés, spécialités et expérience")
-    lien_source: Optional[str] = Field(default=None, description="URL de l'annonce source")
+    lien_source: Optional[str] = Field(default=None, description="URL de l'annonce ou fiche source")
 
 
 class DemandeServiceItem(BaseModel):
-    nom_client: str = Field(description="Nom ou pseudo du demandeur (ou 'Client Ruche' si anonyme)")
+    nom_client: str = Field(description="Nom ou organisme du demandeur (ou 'Client Ruche' si anonyme)")
     metier: str = Field(description="Métier recherché : Plomberie, Électricité, Maçonnerie, Climatisation, etc.")
     titre_besoin: str = Field(description="Titre court du besoin (ex: Recherche plombier urgence fuite)")
     wilaya: str = Field(description="Wilaya en Algérie où se situent les travaux")
@@ -92,90 +91,115 @@ def charger_mots_cles_depuis_supabase() -> List[str]:
 
 
 # ==============================================================================
-# 4. COLLECTE WEB VIA FLUX RSS OUVERTS (GOOGLE NEWS DZ & BING)
+# 4. COLLECTE MULTI-SOURCES (ANNUAIRES ALGÉRIENS + FLUX CIBLÉS)
 # ==============================================================================
 def nettoyer_html(texte: str) -> str:
     if not texte:
         return ""
-    return re.sub(r"<[^>]+>", " ", texte).strip()
+    texte = re.sub(r"<script[^>]*>.*?</script>", " ", texte, flags=re.DOTALL | re.IGNORECASE)
+    texte = re.sub(r"<style[^>]*>.*?</style>", " ", texte, flags=re.DOTALL | re.IGNORECASE)
+    texte = re.sub(r"<[^>]+>", " ", texte)
+    return re.sub(r"\s+", " ", texte).strip()
 
 
-def collecter_flux_rss(mots_cles: List[str]) -> List[dict]:
+def collecter_donnees_ouvertes(mots_cles: List[str]) -> List[dict]:
     """
-    Interroge des flux RSS publics (jamais bloqués par pare-feu sur GitHub Actions)
-    pour récupérer des annonces, offres de services et demandes en Algérie.
+    Collecte du texte brut depuis des annuaires professionnels algériens ouverts
+    et des flux RSS ciblant les offres de services / appels d'offres en Algérie.
     """
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; RucheArtisanBot/1.0; +https://ruche-artisan.onrender.com)"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "fr-FR,fr;q=0.9",
     }
-    articles_bruts = []
+    donnees_brutes = []
     urls_vues = set()
 
     for mot in mots_cles:
-        requetes_rss = [
-            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie service OR travaux OR dépannage')}&hl=fr&gl=DZ&ceid=DZ:fr",
-            f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie artisan OR travaux')}&format=rss",
+        # 1. Annuaires publics algériens (Pages Jaunes DZ / El-Annuaire)
+        urls_annuaires = [
+            f"https://www.lespagesjaunes.dz/recherche?q={quote_plus(mot)}",
+            f"https://www.el-annuaire.com/recherche?q={quote_plus(mot)}",
         ]
+        for url_ann in urls_annuaires:
+            try:
+                resp = requests.get(url_ann, headers=headers, timeout=12)
+                if resp.status_code == 200 and len(resp.text) > 1000:
+                    texte_propre = nettoyer_html(resp.text)
+                    # On extrait des fenêtres de texte autour du mot-clé recherché
+                    for match in re.finditer(re.escape(mot), texte_propre, re.IGNORECASE):
+                        debut = max(0, match.start() - 120)
+                        fin = min(len(texte_propre), match.end() + 350)
+                        extrait = texte_propre[debut:fin]
+                        if len(extrait) > 60:
+                            donnees_brutes.append({
+                                "source": url_ann,
+                                "mot_cle": mot,
+                                "extrait": extrait,
+                            })
+                            if len(donnees_brutes) >= 45:
+                                break
+            except Exception as e:
+                print(f"[INFO ANNUAIRE] {url_ann} non accessible ({e})")
 
+        # 2. Flux RSS ciblant les offres de services, sociétés et appels d'offres travaux en Algérie
+        requetes_rss = [
+            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (entreprise OR société OR dépannage OR installation OR devis OR appel d offres)')}&hl=fr&gl=DZ&ceid=DZ:fr",
+            f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie (service OR travaux OR téléphone OR contact)')}&format=rss",
+        ]
         for rss_url in requetes_rss:
             try:
-                resp = requests.get(rss_url, headers=headers, timeout=15)
-                if resp.status_code != 200 or not resp.text.strip():
-                    continue
-
-                root = ET.fromstring(resp.text)
-                for item in root.findall(".//item")[:10]:
-                    titre = nettoyer_html(item.findtext("title") or "")
-                    lien = (item.findtext("link") or "").strip()
-                    desc = nettoyer_html(item.findtext("description") or "")
-
-                    if lien and lien not in urls_vues:
-                        urls_vues.add(lien)
-                        articles_bruts.append({
-                            "mot_cle": mot,
-                            "titre": titre,
-                            "extrait": desc[:400],
-                            "url": lien,
-                        })
-            except Exception as e:
-                print(f"[AVERTISSEMENT RSS] Erreur sur '{mot}' : {e}")
+                resp = requests.get(rss_url, headers=headers, timeout=12)
+                if resp.status_code == 200 and resp.text.strip():
+                    root = ET.fromstring(resp.text)
+                    for item in root.findall(".//item")[:8]:
+                        titre = nettoyer_html(item.findtext("title") or "")
+                        lien = (item.findtext("link") or "").strip()
+                        desc = nettoyer_html(item.findtext("description") or "")
+                        if lien and lien not in urls_vues:
+                            urls_vues.add(lien)
+                            donnees_brutes.append({
+                                "source": lien,
+                                "mot_cle": mot,
+                                "extrait": f"{titre} - {desc[:350]}",
+                            })
+            except Exception:
+                pass
 
         time.sleep(1)
 
-    print(f"[INFO] {len(articles_bruts)} entrées brutes collectées depuis les flux ouverts.")
-    return articles_bruts
+    print(f"[INFO] {len(donnees_brutes)} extraits bruts collectés.")
+    return donnees_brutes
 
 
 # ==============================================================================
-# 5. ANALYSE ET STRUCTURATION JSON VIA GEMINI (QUOTA GRATUIT STANDARD)
+# 5. ANALYSE ET STRUCTURATION JSON VIA GEMINI
 # ==============================================================================
-def analyser_avec_gemini(articles_bruts: List[dict]) -> ExtractionResult:
-    if not articles_bruts:
+def analyser_avec_gemini(donnees_brutes: List[dict]) -> ExtractionResult:
+    if not donnees_brutes:
         return ExtractionResult()
 
-    # On limite à 35 entrées maximum par lot pour rester largement sous la limite de tokens
-    lot_json = json.dumps(articles_bruts[:35], ensure_ascii=False)
+    lot_json = json.dumps(donnees_brutes[:40], ensure_ascii=False)
 
     prompt = f"""
-    Tu es l'assistant d'extraction de données de la plateforme algérienne "Ruche Artisan" (mise en relation entre artisans du bâtiment/dépannage et clients en Algérie).
+    Tu es l'extracteur de données de la plateforme algérienne "Ruche Artisan" (mise en relation entre artisans/entreprises de travaux et clients en Algérie).
 
-    Analyse la liste d'éléments web ci-dessous et extrais UNIQUEMENT les véritables offres de services d'artisans (plomberie, électricité, maçonnerie, climatisation, rénovation, dépannage) ou demandes de travaux en Algérie.
-    Ignore les articles d'actualité générale qui ne proposent pas de prestation ni de demande de travaux.
+    Analyse les extraits web ci-dessous et extrais :
+    1. Dans `artisans` : tout artisan, technicien, atelier ou entreprise algérienne proposant des services de {set(d['mot_cle'] for d in donnees_brutes)} ou travaux/maintenance/installation en Algérie.
+    2. Dans `demandes` : toute recherche de prestataire, besoin de travaux, chantier ou avis d'appel d'offres de travaux en Algérie.
 
-    DONNÉES COLLECTÉES :
+    EXTRAITS COLLECTÉS :
     {lot_json}
 
     Consignes strictes :
-    1. Classe les prestataires dans `artisans` et les recherches de prestataires dans `demandes`.
-    2. Normalise le nom de la Wilaya algérienne (ex: "Alger", "Oran", "Blida", "Constantine", "Sétif", "Béjaïa", "Annaba"). Si non mentionnée, indique "Non précisée".
-    3. Pour une demande sans nom visible, mets "Client Ruche" dans `nom_client`.
-    4. Extrais les numéros de téléphone algériens (05XX..., 06XX..., 07XX..., 02XX...) uniquement s'ils apparaissent explicitement dans le texte. Ne les invente jamais.
-    5. Conserve l'URL exacte dans `lien_source`.
+    - Ne retiens que les entrées situées en Algérie (ou dont le contexte est clairement algérien).
+    - Normalise la Wilaya (ex: "Alger", "Oran", "Blida", "Constantine", "Sétif", "Béjaïa", "Annaba", "Tizi Ouzou"). Si non précisée, mets "Non précisée".
+    - Extrais les numéros de téléphone algériens (05XX..., 06XX..., 07XX..., 021..., 031..., 041..., +213...) uniquement s'ils figurent dans le texte. Ne les invente jamais.
+    - Utilise `source` comme `lien_source`.
     """
 
     for modele in MODELES_DISPONIBLES:
         try:
-            print(f"[INFO] Structuration JSON avec {modele} (mode standard)...")
+            print(f"[INFO] Structuration JSON avec {modele}...")
             response = client.models.generate_content(
                 model=modele,
                 contents=prompt,
@@ -223,8 +247,8 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
                 check = supabase.table("artisans").select("id").eq("telephone", art.telephone).execute()
                 if check.data:
                     existe = True
-            elif art.lien_source:
-                check = supabase.table("artisans").select("id").eq("lien_source", art.lien_source).execute()
+            else:
+                check = supabase.table("artisans").select("id").eq("nom_atelier", payload["nom_atelier"]).eq("wilaya", payload["wilaya"]).execute()
                 if check.data:
                     existe = True
 
@@ -250,10 +274,9 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
         }
         try:
             existe = False
-            if dem.lien_source:
-                check = supabase.table("demandes_services").select("id").eq("lien_source", dem.lien_source).execute()
-                if check.data:
-                    existe = True
+            check = supabase.table("demandes_services").select("id").eq("titre_besoin", payload["titre_besoin"]).eq("wilaya", payload["wilaya"]).execute()
+            if check.data:
+                existe = True
 
             if not existe:
                 supabase.table("demandes_services").insert(payload).execute()
@@ -268,11 +291,11 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
 # 7. EXÉCUTION PRINCIPALE
 # ==============================================================================
 def main():
-    print("=== Démarrage du robot Ruche Artisan (Flux RSS Ouverts + Gemini JSON) ===")
+    print("=== Démarrage du robot Ruche Artisan (Annuaires DZ + Flux Ouverts + Gemini) ===")
     
     mots_cles = charger_mots_cles_depuis_supabase()
-    articles = collecter_flux_rss(mots_cles)
-    resultat = analyser_avec_gemini(articles)
+    donnees = collecter_donnees_ouvertes(mots_cles)
+    resultat = analyser_avec_gemini(donnees)
     
     print(f"   -> Extraits pertinents : {len(resultat.artisans)} artisans, {len(resultat.demandes)} demandes.")
     
