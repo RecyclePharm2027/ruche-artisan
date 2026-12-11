@@ -190,7 +190,7 @@ def charger_sources_depuis_supabase() -> List[dict]:
         for row in lignes:
             url_cible = (row.get("url_source") or "").strip()
             nom_source = (row.get("nom_source") or "").strip()
-            wilaya_def = (row.get("wilaya_default") or "").strip()
+            wilaya_def = (row.get("wilaya_defaut") or "").strip()
 
             mots = []
             if url_cible:
