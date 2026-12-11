@@ -282,8 +282,10 @@ def collecter_donnees_ouvertes(sources: List[dict]) -> List[dict]:
             f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (appel d offres OR chantier OR travaux OR rénovation)')}&hl=fr&gl=DZ&ceid=DZ:fr",
             f"https://news.google.com/rss/search?q={quote_plus(requete_demandes)}&hl=fr&gl=DZ&ceid=DZ:fr",
             f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie (05 OR 06 OR 07 OR service OR entreprise)')}&format=rss",
-        ]            try:
-                resp = requests.get(rss_url, headers=headers, timeout=12)
+        ]
+
+        for rss_url in requetes_rss:
+            try:                resp = requests.get(rss_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text.strip():
                     root = ET.fromstring(resp.text)
                     for item in root.findall(".//item")[:7]:
