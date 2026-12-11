@@ -1,6 +1,7 @@
 import os
 import json
 import time
+from urllib.parse import urlparse, parse_qs
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from google import genai
@@ -14,7 +15,8 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://zbujqmalfrncbkcqtfhy.supa
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-MODEL_ID = "gemini-3.8-flash"
+# Modèles valides sur votre compte (Flash-Lite en priorité pour le quota gratuit)
+MODELES_DISPONIBLES = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 
 if not SUPABASE_KEY or not GEMINI_API_KEY:
     raise ValueError("Les variables d'environnement SUPABASE_KEY et GEMINI_API_KEY sont obligatoires.")
@@ -62,16 +64,33 @@ REQUETES_SECOURS = [
     "site:ouedkniss.com/services electricien batiment climatisation Oran",
     "site:ouedkniss.com/services maconnerie peinture renovation Constantine Setif",
     "recherche plombier OR electricien OR macon urgent Algerie Facebook",
-    "artisan menuisier aluminium PVC ferronnerie Algerie numero telephone",
-    "demande devis travaux renovation appartement villa Alger Oran",
 ]
 
 
+def nettoyer_url_pour_google(url_brute: str) -> tuple[str, str]:
+    """
+    Transforme une URL avec paramètres (ex: ouedkniss.com/services/1?keywords=plombier)
+    en domaine propre ('ouedkniss.com/services') + mots-clés extraits ('plombier').
+    """
+    if not url_brute.startswith("http"):
+        url_brute = "https://" + url_brute
+
+    parsed = urlparse(url_brute)
+    netloc = parsed.netloc.replace("www.", "")
+    path = parsed.path.rstrip("/")
+
+    # Simplifier /services/1 -> /services pour élargir l'indexation Google
+    if path.startswith("/services"):
+        path = "/services"
+
+    # Récupérer les mots-clés éventuels dans ?keywords=... ou ?q=...
+    params = parse_qs(parsed.query)
+    mots_cles_url = " ".join(params.get("keywords", []) + params.get("q", []))
+
+    return f"{netloc}{path}", mots_cles_url
+
+
 def charger_requetes_depuis_supabase() -> List[str]:
-    """
-    Lit les URLs, mots-clés ou requêtes configurés dans la table `sources_services`.
-    S'adapte automatiquement aux noms de colonnes courants et ignore les lignes inactives.
-    """
     try:
         response = supabase.table("sources_services").select("*").execute()
         lignes = response.data or []
@@ -82,7 +101,6 @@ def charger_requetes_depuis_supabase() -> List[str]:
     requetes_dynamiques = []
 
     for row in lignes:
-        # 1. Ignorer la source si un indicateur booléen d'activation est explicitement False
         est_actif = True
         for cle_etat in ("actif", "active", "est_actif", "enabled"):
             if cle_etat in row and row[cle_etat] is False:
@@ -91,35 +109,33 @@ def charger_requetes_depuis_supabase() -> List[str]:
         if not est_actif:
             continue
 
-        # 2. Extraire la requête explicite, les mots-clés ou l'URL cible
         requete_directe = (
             row.get("requete")
             or row.get("query")
             or row.get("mots_cles")
             or row.get("mot_cle")
             or row.get("keywords")
+            or ""
         )
         url_cible = (
             row.get("url")
             or row.get("lien")
             or row.get("lien_source")
             or row.get("url_source")
+            or ""
         )
         metier_cible = row.get("metier") or row.get("categorie") or ""
         wilaya_cible = row.get("wilaya") or ""
 
-        # Construction intelligente de la chaîne de recherche Google Grounding
-        if requete_directe and url_cible:
-            domaine = url_cible.replace("https://", "").replace("http://", "").rstrip("/")
-            requetes_dynamiques.append(f"site:{domaine} {requete_directe} {metier_cible} {wilaya_cible}".strip())
-        elif requete_directe:
-            requetes_dynamiques.append(f"{requete_directe} {metier_cible} {wilaya_cible} Algerie".strip())
-        elif url_cible:
-            domaine = url_cible.replace("https://", "").replace("http://", "").rstrip("/")
-            contexte = f"{metier_cible} {wilaya_cible}".strip() or "artisan travaux depannage services Algerie"
-            requetes_dynamiques.append(f"site:{domaine} {contexte}".strip())
-        elif metier_cible or wilaya_cible:
-            requetes_dynamiques.append(f"artisan {metier_cible} {wilaya_cible} Algerie telephone".strip())
+        if url_cible:
+            domaine_propre, mots_url = nettoyer_url_pour_google(url_cible)
+            termes = f"{mots_url} {requete_directe} {metier_cible} {wilaya_cible}".strip()
+            if not termes:
+                termes = "artisan travaux depannage services Algerie"
+            requetes_dynamiques.append(f"site:{domaine_propre} {termes} Algerie".strip())
+        elif requete_directe or metier_cible or wilaya_cible:
+            termes = f"{requete_directe} {metier_cible} {wilaya_cible}".strip()
+            requetes_dynamiques.append(f"artisan {termes} Algerie telephone".strip())
 
     if not requetes_dynamiques:
         print("[INFO] Aucune source active trouvée dans `sources_services`. Utilisation des requêtes de secours.")
@@ -136,41 +152,44 @@ def rechercher_et_extraire(requete_cible: str) -> ExtractionResult:
     prompt = f"""
     Tu es un robot d'extraction de données spécialisé dans le secteur du bâtiment, de la rénovation et du dépannage en Algérie pour la plateforme "Ruche Artisan".
     
-    Effectue une recherche web approfondie pour trouver des annonces publiques RÉCENTES correspondant à :
+    Effectue une recherche web pour trouver des annonces publiques RÉCENTES correspondant à :
     "{requete_cible}"
     
-    Cible prioritairement les résultats publics provenant de :
-    - Ouedkniss (rubrique Services / Travaux / Maintenance)
-    - Publications publiques Facebook (groupes d'entraide, travaux, artisans en Algérie)
-    - Annuaires professionnels algériens et sites de petites annonces
-    
     Consignes strictes :
-    1. Sépare clairement les OFFRES DE SERVICES (artisans) des DEMANDES DE TRAVAUX (demandes).
+    1. Sépare les OFFRES DE SERVICES (artisans) des DEMANDES DE TRAVAUX (demandes).
     2. Normalise le nom de la Wilaya (ex: "Alger", "Oran", "Blida", "Constantine", "Sétif", "Béjaïa", "Annaba"). Si non précisée, mets "Non précisée".
-    3. Pour une demande, si le nom du demandeur n'apparaît pas, mets "Client Ruche" dans `nom_client`.
+    3. Pour une demande sans nom visible, mets "Client Ruche" dans `nom_client`.
     4. Extrais les numéros de téléphone algériens uniquement s'ils apparaissent explicitement dans l'annonce publique (05XX..., 06XX..., 07XX...). Ne les invente jamais.
-    5. Inclus l'URL source (`lien_source`) lorsque disponible dans les résultats.
+    5. Inclus l'URL source (`lien_source`) lorsque disponible.
     """
 
-    try:
-        response = client.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                tools=[types.Tool(google_search=types.GoogleSearch())],
-                response_mime_type="application/json",
-                response_schema=ExtractionResult,
-                temperature=0.1,
-            ),
-        )
+    for modele in MODELES_DISPONIBLES:
+        try:
+            response = client.models.generate_content(
+                model=modele,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                    response_mime_type="application/json",
+                    response_schema=ExtractionResult,
+                    temperature=0.1,
+                ),
+            )
 
-        if response.text:
-            data_dict = json.loads(response.text)
-            return ExtractionResult(**data_dict)
-            
-    except Exception as e:
-        print(f"[ERREUR GEMINI] Échec sur la requête '{requete_cible}' : {e}")
-        
+            if response.text:
+                data_dict = json.loads(response.text)
+                return ExtractionResult(**data_dict)
+
+        except Exception as e:
+            msg = str(e)
+            if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+                print(f"[QUOTA 429] Modèle {modele} saturé, pause de 10s et bascule...")
+                time.sleep(10)
+                continue
+            else:
+                print(f"[ERREUR GEMINI - {modele}] Échec sur '{requete_cible}' : {e}")
+                break
+
     return ExtractionResult()
 
 
@@ -181,7 +200,6 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
     artisans_ajoutes = 0
     demandes_ajoutees = 0
 
-    # --- Insertion dans la table `artisans` ---
     for art in resultat.artisans:
         payload = {
             "nom_atelier": (art.nom_atelier or "Artisan Indépendant")[:150],
@@ -212,7 +230,6 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
         except Exception as e:
             print(f"[ERREUR SUPABASE - ARTISAN] {art.nom_atelier} : {e}")
 
-    # --- Insertion dans la table `demandes_services` ---
     for dem in resultat.demandes:
         payload = {
             "nom_client": (dem.nom_client or "Client Ruche")[:150],
@@ -265,7 +282,8 @@ def main():
             total_demandes += n_dem
             print(f"   -> Enregistrés (nouveaux) : +{n_art} artisans, +{n_dem} demandes.")
         
-        time.sleep(3)
+        # Pause de 8s entre chaque requête pour rester sous la limite gratuite RPM
+        time.sleep(8)
 
     print(f"\n=== Terminé ! Bilan : +{total_artisans} artisans | +{total_demandes} demandes ajoutés ===")
 
