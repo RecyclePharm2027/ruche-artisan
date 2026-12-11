@@ -274,7 +274,7 @@ def collecter_donnees_ouvertes(sources: List[dict]) -> List[dict]:
         except Exception as e:
             print(f"[INFO ANNUAIRE] {url_ann} : {e}")
 
-requete_demandes = f'("cherche {premier_mot}" OR "besoin d un {premier_mot}" OR "recherche {premier_mot}" OR "devis {premier_mot}") Algérie'
+        requete_demandes = f'("cherche {premier_mot}" OR "besoin d un {premier_mot}" OR "recherche {premier_mot}" OR "devis {premier_mot}") Algérie'
 
         # 2. Flux RSS ouverts ciblant prestations, sociétés, contacts et demandes clients en Algérie
         requetes_rss = [
