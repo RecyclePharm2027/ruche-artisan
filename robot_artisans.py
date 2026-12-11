@@ -91,7 +91,7 @@ def charger_mots_cles_depuis_supabase() -> List[str]:
 
 
 # ==============================================================================
-# 4. COLLECTE MULTI-SOURCES (ANNUAIRES ALGÉRIENS + FLUX CIBLÉS)
+# 4. COLLECTE MULTI-SOURCES (EL-ANNUAIRE + FLUX CIBLÉS PAR WILAYA & CONTACT)
 # ==============================================================================
 def nettoyer_html(texte: str) -> str:
     if not texte:
@@ -103,10 +103,6 @@ def nettoyer_html(texte: str) -> str:
 
 
 def collecter_donnees_ouvertes(mots_cles: List[str]) -> List[dict]:
-    """
-    Collecte du texte brut depuis des annuaires professionnels algériens ouverts
-    et des flux RSS ciblant les offres de services / appels d'offres en Algérie.
-    """
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         "Accept-Language": "fr-FR,fr;q=0.9",
@@ -115,36 +111,34 @@ def collecter_donnees_ouvertes(mots_cles: List[str]) -> List[dict]:
     urls_vues = set()
 
     for mot in mots_cles:
-        # 1. Annuaires publics algériens (Pages Jaunes DZ / El-Annuaire)
-        urls_annuaires = [
-            f"https://www.lespagesjaunes.dz/recherche?q={quote_plus(mot)}",
-            f"https://www.el-annuaire.com/recherche?q={quote_plus(mot)}",
-        ]
-        for url_ann in urls_annuaires:
-            try:
-                resp = requests.get(url_ann, headers=headers, timeout=12)
-                if resp.status_code == 200 and len(resp.text) > 1000:
-                    texte_propre = nettoyer_html(resp.text)
-                    # On extrait des fenêtres de texte autour du mot-clé recherché
-                    for match in re.finditer(re.escape(mot), texte_propre, re.IGNORECASE):
-                        debut = max(0, match.start() - 120)
-                        fin = min(len(texte_propre), match.end() + 350)
-                        extrait = texte_propre[debut:fin]
-                        if len(extrait) > 60:
-                            donnees_brutes.append({
-                                "source": url_ann,
-                                "mot_cle": mot,
-                                "extrait": extrait,
-                            })
-                            if len(donnees_brutes) >= 45:
-                                break
-            except Exception as e:
-                print(f"[INFO ANNUAIRE] {url_ann} non accessible ({e})")
+        # 1. Annuaire algérien fonctionnel (El-Annuaire)
+        url_ann = f"https://www.el-annuaire.com/recherche?q={quote_plus(mot)}"
+        try:
+            resp = requests.get(url_ann, headers=headers, timeout=12)
+            if resp.status_code == 200 and len(resp.text) > 1000:
+                texte_propre = nettoyer_html(resp.text)
+                compteur_ann = 0
+                for match in re.finditer(re.escape(mot), texte_propre, re.IGNORECASE):
+                    debut = max(0, match.start() - 120)
+                    fin = min(len(texte_propre), match.end() + 380)
+                    extrait = texte_propre[debut:fin]
+                    if len(extrait) > 60:
+                        donnees_brutes.append({
+                            "source": url_ann,
+                            "mot_cle": mot,
+                            "extrait": extrait,
+                        })
+                        compteur_ann += 1
+                        if compteur_ann >= 12:
+                            break
+        except Exception as e:
+            print(f"[INFO ANNUAIRE] {url_ann} : {e}")
 
-        # 2. Flux RSS ciblant les offres de services, sociétés et appels d'offres travaux en Algérie
+        # 2. Flux RSS ciblant les offres d'artisans, numéros DZ et appels d'offres travaux
         requetes_rss = [
-            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (entreprise OR société OR dépannage OR installation OR devis OR appel d offres)')}&hl=fr&gl=DZ&ceid=DZ:fr",
-            f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie (service OR travaux OR téléphone OR contact)')}&format=rss",
+            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (Alger OR Oran OR Blida OR Constantine OR Sétif) (service OR dépannage OR installation OR téléphone)')}&hl=fr&gl=DZ&ceid=DZ:fr",
+            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie (appel d offres OR chantier OR travaux OR rénovation OR devis)')}&hl=fr&gl=DZ&ceid=DZ:fr",
+            f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie (05 OR 06 OR 07 OR service OR entreprise)')}&format=rss",
         ]
         for rss_url in requetes_rss:
             try:
@@ -172,19 +166,17 @@ def collecter_donnees_ouvertes(mots_cles: List[str]) -> List[dict]:
 
 
 # ==============================================================================
-# 5. ANALYSE ET STRUCTURATION JSON VIA GEMINI
+# 5. ANALYSE PAR LOTS ET STRUCTURATION JSON VIA GEMINI
 # ==============================================================================
-def analyser_avec_gemini(donnees_brutes: List[dict]) -> ExtractionResult:
-    if not donnees_brutes:
-        return ExtractionResult()
-
-    lot_json = json.dumps(donnees_brutes[:40], ensure_ascii=False)
+def analyser_lot_avec_gemini(lot: List[dict]) -> ExtractionResult:
+    lot_json = json.dumps(lot, ensure_ascii=False)
+    metiers_lot = list({d["mot_cle"] for d in lot})
 
     prompt = f"""
     Tu es l'extracteur de données de la plateforme algérienne "Ruche Artisan" (mise en relation entre artisans/entreprises de travaux et clients en Algérie).
 
     Analyse les extraits web ci-dessous et extrais :
-    1. Dans `artisans` : tout artisan, technicien, atelier ou entreprise algérienne proposant des services de {set(d['mot_cle'] for d in donnees_brutes)} ou travaux/maintenance/installation en Algérie.
+    1. Dans `artisans` : tout artisan, technicien, atelier ou entreprise algérienne proposant des services de {metiers_lot} ou travaux/maintenance/installation en Algérie.
     2. Dans `demandes` : toute recherche de prestataire, besoin de travaux, chantier ou avis d'appel d'offres de travaux en Algérie.
 
     EXTRAITS COLLECTÉS :
@@ -199,7 +191,6 @@ def analyser_avec_gemini(donnees_brutes: List[dict]) -> ExtractionResult:
 
     for modele in MODELES_DISPONIBLES:
         try:
-            print(f"[INFO] Structuration JSON avec {modele}...")
             response = client.models.generate_content(
                 model=modele,
                 contents=prompt,
@@ -219,6 +210,23 @@ def analyser_avec_gemini(donnees_brutes: List[dict]) -> ExtractionResult:
             time.sleep(5)
 
     return ExtractionResult()
+
+
+def analyser_avec_gemini(donnees_brutes: List[dict]) -> ExtractionResult:
+    resultat_global = ExtractionResult()
+    if not donnees_brutes:
+        return resultat_global
+
+    taille_lot = 25
+    for i in range(0, len(donnees_brutes), taille_lot):
+        lot = donnees_brutes[i : i + taille_lot]
+        print(f"[INFO] Analyse Gemini du lot {i // taille_lot + 1} ({len(lot)} extraits)...")
+        res_lot = analyser_lot_avec_gemini(lot)
+        resultat_global.artisans.extend(res_lot.artisans)
+        resultat_global.demandes.extend(res_lot.demandes)
+        time.sleep(3)
+
+    return resultat_global
 
 
 # ==============================================================================
