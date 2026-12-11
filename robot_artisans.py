@@ -2,7 +2,9 @@ import os
 import re
 import json
 import time
-from urllib.parse import urlparse, parse_qs
+import requests
+import xml.etree.ElementTree as ET
+from urllib.parse import urlparse, parse_qs, quote_plus
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from google import genai
@@ -16,6 +18,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://zbujqmalfrncbkcqtfhy.supa
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
+# Modèle standard (quota gratuit large, sans outil Google Search Grounding)
 MODELES_DISPONIBLES = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 
 if not SUPABASE_KEY or not GEMINI_API_KEY:
@@ -26,29 +29,29 @@ client = genai.Client(api_key=GEMINI_API_KEY)
 
 
 # ==============================================================================
-# 2. SCHÉMAS PYDANTIC POUR VALIDER LE JSON EXTRAIT
+# 2. SCHÉMAS PYDANTIC ALIGNÉS SUR VOS TABLES SUPABASE
 # ==============================================================================
 class ArtisanItem(BaseModel):
-    nom_atelier: str = "Artisan Indépendant"
-    metier: str = "Multiservices"
-    wilaya: str = "Non précisée"
-    quartier: Optional[str] = None
-    telephone: Optional[str] = None
-    description_service: str = ""
-    lien_source: Optional[str] = None
+    nom_atelier: str = Field(description="Nom de l'artisan, de l'atelier ou titre de l'offre")
+    metier: str = Field(description="Catégorie principale : Plomberie, Électricité, Maçonnerie, Peinture, Climatisation, Menuiserie, etc.")
+    wilaya: str = Field(description="Wilaya en Algérie (ex: Alger, Oran, Constantine, Blida, Sétif...)")
+    quartier: Optional[str] = Field(default=None, description="Quartier, commune ou secteur si précisé")
+    telephone: Optional[str] = Field(default=None, description="Numéro de téléphone algérien (05, 06, 07, 02...) si visible")
+    description_service: str = Field(description="Résumé des services proposés, spécialités et expérience")
+    lien_source: Optional[str] = Field(default=None, description="URL de l'annonce source")
 
 
 class DemandeServiceItem(BaseModel):
-    nom_client: str = "Client Ruche"
-    metier: str = "Multiservices"
-    titre_besoin: str = "Demande de travaux"
-    wilaya: str = "Non précisée"
-    quartier: Optional[str] = None
-    telephone: Optional[str] = None
-    description: Optional[str] = None
-    niveau_urgence: Optional[str] = "Normal"
-    budget_estime: Optional[str] = None
-    lien_source: Optional[str] = None
+    nom_client: str = Field(description="Nom ou pseudo du demandeur (ou 'Client Ruche' si anonyme)")
+    metier: str = Field(description="Métier recherché : Plomberie, Électricité, Maçonnerie, Climatisation, etc.")
+    titre_besoin: str = Field(description="Titre court du besoin (ex: Recherche plombier urgence fuite)")
+    wilaya: str = Field(description="Wilaya en Algérie où se situent les travaux")
+    quartier: Optional[str] = Field(default=None, description="Quartier ou commune")
+    telephone: Optional[str] = Field(default=None, description="Numéro de téléphone du demandeur si visible")
+    description: Optional[str] = Field(default=None, description="Détails complets de la demande de travaux")
+    niveau_urgence: Optional[str] = Field(default="Normal", description="Urgent, Moyen ou Normal selon le texte")
+    budget_estime: Optional[str] = Field(default=None, description="Budget mentionné en DZD si disponible")
+    lien_source: Optional[str] = Field(default=None, description="URL de la publication")
 
 
 class ExtractionResult(BaseModel):
@@ -57,7 +60,7 @@ class ExtractionResult(BaseModel):
 
 
 # ==============================================================================
-# 3. CHARGEMENT ET REGROUPEMENT DES MOTS-CLÉS DEPUIS `sources_services`
+# 3. CHARGEMENT DES MOTS-CLÉS DEPUIS `sources_services`
 # ==============================================================================
 def charger_mots_cles_depuis_supabase() -> List[str]:
     mots_cles = []
@@ -80,7 +83,6 @@ def charger_mots_cles_depuis_supabase() -> List[str]:
     except Exception as e:
         print(f"[AVERTISSEMENT] Lecture `sources_services` : {e}")
 
-    # Nettoyage et déduplication
     uniques = list(dict.fromkeys([m.strip() for m in mots_cles if m and m.strip()]))
     if not uniques:
         uniques = ["plombier", "electricien", "macon", "climatisation"]
@@ -90,87 +92,103 @@ def charger_mots_cles_depuis_supabase() -> List[str]:
 
 
 # ==============================================================================
-# 4. EXTRACTION DU JSON DEPUIS LA RÉPONSE TEXTE DE GEMINI
+# 4. COLLECTE WEB VIA FLUX RSS OUVERTS (GOOGLE NEWS DZ & BING)
 # ==============================================================================
-def extraire_json_propre(texte_reponse: str) -> ExtractionResult:
+def nettoyer_html(texte: str) -> str:
+    if not texte:
+        return ""
+    return re.sub(r"<[^>]+>", " ", texte).strip()
+
+
+def collecter_flux_rss(mots_cles: List[str]) -> List[dict]:
     """
-    Extrait le bloc JSON même si Gemini ajoute du texte ou des balises ```json.
+    Interroge des flux RSS publics (jamais bloqués par pare-feu sur GitHub Actions)
+    pour récupérer des annonces, offres de services et demandes en Algérie.
     """
-    if not texte_reponse:
-        return ExtractionResult()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (compatible; RucheArtisanBot/1.0; +https://ruche-artisan.onrender.com)"
+    }
+    articles_bruts = []
+    urls_vues = set()
 
-    match = re.search(r"\{.*\}", texte_reponse, re.DOTALL)
-    if not match:
-        print("[AVERTISSEMENT] Aucun objet JSON trouvé dans la réponse Gemini.")
-        return ExtractionResult()
+    for mot in mots_cles:
+        requetes_rss = [
+            f"https://news.google.com/rss/search?q={quote_plus(mot + ' Algérie service OR travaux OR dépannage')}&hl=fr&gl=DZ&ceid=DZ:fr",
+            f"https://www.bing.com/news/search?q={quote_plus(mot + ' Algérie artisan OR travaux')}&format=rss",
+        ]
 
-    try:
-        data_dict = json.loads(match.group(0))
-        return ExtractionResult(**data_dict)
-    except Exception as e:
-        print(f"[ERREUR PARSING JSON] {e}")
-        return ExtractionResult()
+        for rss_url in requetes_rss:
+            try:
+                resp = requests.get(rss_url, headers=headers, timeout=15)
+                if resp.status_code != 200 or not resp.text.strip():
+                    continue
+
+                root = ET.fromstring(resp.text)
+                for item in root.findall(".//item")[:10]:
+                    titre = nettoyer_html(item.findtext("title") or "")
+                    lien = (item.findtext("link") or "").strip()
+                    desc = nettoyer_html(item.findtext("description") or "")
+
+                    if lien and lien not in urls_vues:
+                        urls_vues.add(lien)
+                        articles_bruts.append({
+                            "mot_cle": mot,
+                            "titre": titre,
+                            "extrait": desc[:400],
+                            "url": lien,
+                        })
+            except Exception as e:
+                print(f"[AVERTISSEMENT RSS] Erreur sur '{mot}' : {e}")
+
+        time.sleep(1)
+
+    print(f"[INFO] {len(articles_bruts)} entrées brutes collectées depuis les flux ouverts.")
+    return articles_bruts
 
 
 # ==============================================================================
-# 5. RECHERCHE EN TEMPS RÉEL VIA GOOGLE SEARCH GROUNDING (MODE COMPATIBLE FREE TIER)
+# 5. ANALYSE ET STRUCTURATION JSON VIA GEMINI (QUOTA GRATUIT STANDARD)
 # ==============================================================================
-def rechercher_et_extraire(mots_cles: List[str]) -> ExtractionResult:
-    liste_metiers = ", ".join(mots_cles)
+def analyser_avec_gemini(articles_bruts: List[dict]) -> ExtractionResult:
+    if not articles_bruts:
+        return ExtractionResult()
+
+    # On limite à 35 entrées maximum par lot pour rester largement sous la limite de tokens
+    lot_json = json.dumps(articles_bruts[:35], ensure_ascii=False)
 
     prompt = f"""
-    Utilise Google Search pour trouver des annonces publiques RÉCENTES en Algérie (sur Ouedkniss, pages/groupes publics Facebook, annuaires algériens) concernant les métiers suivants : {liste_metiers}.
+    Tu es l'assistant d'extraction de données de la plateforme algérienne "Ruche Artisan" (mise en relation entre artisans du bâtiment/dépannage et clients en Algérie).
 
-    Cherche à la fois :
-    1. Des OFFRES DE SERVICES d'artisans (plombier, électricien, maçon, climatisation, etc. en Algérie avec numéro de téléphone si visible).
-    2. Des DEMANDES DE TRAVAUX publiées par des particuliers ou entreprises en Algérie.
+    Analyse la liste d'éléments web ci-dessous et extrais UNIQUEMENT les véritables offres de services d'artisans (plomberie, électricité, maçonnerie, climatisation, rénovation, dépannage) ou demandes de travaux en Algérie.
+    Ignore les articles d'actualité générale qui ne proposent pas de prestation ni de demande de travaux.
 
-    Réponds UNIQUEMENT avec un objet JSON valide (sans texte avant ni après) respectant exactement cette structure :
-    {{
-      "artisans": [
-        {{
-          "nom_atelier": "Nom de l'artisan ou titre de l'annonce",
-          "metier": "Plomberie | Électricité | Maçonnerie | Climatisation | etc.",
-          "wilaya": "Alger | Oran | Blida | Constantine | Sétif | etc. (ou 'Non précisée')",
-          "quartier": "Commune ou quartier ou null",
-          "telephone": "Numéro algérien 05/06/07/02 si présent dans l'annonce, sinon null",
-          "description_service": "Détail des prestations",
-          "lien_source": "URL de l'annonce trouvée ou null"
-        }}
-      ],
-      "demandes": [
-        {{
-          "nom_client": "Nom du demandeur ou 'Client Ruche'",
-          "metier": "Métier recherché",
-          "titre_besoin": "Titre court du besoin",
-          "wilaya": "Wilaya en Algérie ou 'Non précisée'",
-          "quartier": "Commune ou quartier ou null",
-          "telephone": "Numéro si présent dans l'annonce, sinon null",
-          "description": "Détails de la demande",
-          "niveau_urgence": "Urgent | Moyen | Normal",
-          "budget_estime": "Budget en DZD si mentionné, sinon null",
-          "lien_source": "URL de la publication ou null"
-        }}
-      ]
-    }}
+    DONNÉES COLLECTÉES :
+    {lot_json}
+
+    Consignes strictes :
+    1. Classe les prestataires dans `artisans` et les recherches de prestataires dans `demandes`.
+    2. Normalise le nom de la Wilaya algérienne (ex: "Alger", "Oran", "Blida", "Constantine", "Sétif", "Béjaïa", "Annaba"). Si non mentionnée, indique "Non précisée".
+    3. Pour une demande sans nom visible, mets "Client Ruche" dans `nom_client`.
+    4. Extrais les numéros de téléphone algériens (05XX..., 06XX..., 07XX..., 02XX...) uniquement s'ils apparaissent explicitement dans le texte. Ne les invente jamais.
+    5. Conserve l'URL exacte dans `lien_source`.
     """
 
     for modele in MODELES_DISPONIBLES:
         try:
-            print(f"[INFO] Appel Google Search Grounding avec {modele}...")
-            # IMPORTANT : Pas de response_schema ni response_mime_type avec GoogleSearch
-            # pour éviter le blocage quota 429 sur le palier gratuit.
+            print(f"[INFO] Structuration JSON avec {modele} (mode standard)...")
             response = client.models.generate_content(
                 model=modele,
                 contents=prompt,
                 config=types.GenerateContentConfig(
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                    response_mime_type="application/json",
+                    response_schema=ExtractionResult,
                     temperature=0.1,
                 ),
             )
 
             if response.text:
-                return extraire_json_propre(response.text)
+                data_dict = json.loads(response.text)
+                return ExtractionResult(**data_dict)
 
         except Exception as e:
             print(f"[ERREUR GEMINI - {modele}] : {e}")
@@ -250,12 +268,13 @@ def sauvegarder_dans_supabase(resultat: ExtractionResult):
 # 7. EXÉCUTION PRINCIPALE
 # ==============================================================================
 def main():
-    print("=== Démarrage du robot Ruche Artisan (Google Search Grounding) ===")
+    print("=== Démarrage du robot Ruche Artisan (Flux RSS Ouverts + Gemini JSON) ===")
     
     mots_cles = charger_mots_cles_depuis_supabase()
-    resultat = rechercher_et_extraire(mots_cles)
+    articles = collecter_flux_rss(mots_cles)
+    resultat = analyser_avec_gemini(articles)
     
-    print(f"   -> Trouvés : {len(resultat.artisans)} artisans, {len(resultat.demandes)} demandes.")
+    print(f"   -> Extraits pertinents : {len(resultat.artisans)} artisans, {len(resultat.demandes)} demandes.")
     
     if resultat.artisans or resultat.demandes:
         n_art, n_dem = sauvegarder_dans_supabase(resultat)
