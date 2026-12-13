@@ -1,9 +1,9 @@
 import os
-import unicodedata
 import json
 import math
 import time
 import base64
+import unicodedata
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from supabase import create_client
 from google import genai
@@ -17,6 +17,16 @@ print(f"DEBUG CONFIG -> URL: {SUPABASE_URL} | KEY debut: {SUPABASE_KEY[:12]}... 
 
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_KEY else None
 client_ia = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
+
+def normaliser_metier_filtre(val):
+    if not val:
+        return ""
+    texte = "".join(
+        c for c in unicodedata.normalize("NFD", str(val).lower())
+        if unicodedata.category(c) != "Mn"
+    )
+    texte = texte.replace("&", " et ")
+    return " ".join(texte.split()).strip()
 
 def calculer_distance_km(lat1, lon1, lat2, lon2):
     try:
@@ -45,16 +55,7 @@ def verifier_moderation_ia(texte, image_base64=""):
         return True, ""
     except Exception:
         return True, ""
-def normaliser_metier_filtre(val):
-    if not val:
-        return ""
-    texte = "".join(
-        c for c in unicodedata.normalize("NFD", str(val).lower())
-        if unicodedata.category(c) != "Mn"
-    )
-    texte = texte.replace("&", " et ")
-    return " ".join(texte.split()).strip()
-    
+
 class ServeurRucheArtisan(SimpleHTTPRequestHandler):
     def envoyer_json(self, code, donnees):
         self.send_response(code)
@@ -115,7 +116,7 @@ class ServeurRucheArtisan(SimpleHTTPRequestHandler):
                     item["distance_km"] = dist
                     resultats.append(item)
 
-                self.envoyer_json(200, resultats)           
+                self.envoyer_json(200, resultats)
             except Exception as e:
                 print("ERREUR RECHERCHE:", e, flush=True)
                 self.envoyer_json(400, {"erreur": str(e)})
