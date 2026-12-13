@@ -3,189 +3,667 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ruche Artisan - Demandes de travaux & Artisans en Algérie</title>
+    <title>Ruche Artisan — Demandes de travaux & Artisans en Algérie</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --honey-light: #FEF3C7;
-            --honey-pastel: #FDE68A;
-            --honey-gold: #D97706;
-            --honey-dark: #92400E;
-            --sage-bg: #F4F8F6;
-            --sage-deep: #2D6A4F;
-            --card-bg: #FFFFFF;
-            --text: #1F2937;
-            --muted: #5C6B64;
-            --border-soft: #E5E7EB;
+            --honey-50: #FFFBEB;
+            --honey-100: #FEF3C7;
+            --honey-200: #FDE68A;
+            --honey-400: #FBBF24;
+            --honey-500: #F59E0B;
+            --honey-600: #D97706;
+            --honey-800: #92400E;
+            --craft-bg: #F3F7F5;
+            --craft-sage: #1B4332;
+            --craft-leaf: #2D6A4F;
+            --craft-mint: #D8F3DC;
+            --surface: #FFFFFF;
+            --surface-soft: #F9FAFB;
+            --ink: #182026;
+            --ink-muted: #55626B;
+            --line: #E5E9EC;
+            --danger-bg: #FEE2E2;
+            --danger-ink: #991B1B;
+            --shadow-sm: 0 4px 14px rgba(24, 32, 38, 0.05);
+            --shadow-md: 0 12px 28px rgba(146, 64, 14, 0.10);
+            --shadow-lg: 0 20px 42px rgba(24, 32, 38, 0.14);
         }
-        * { box-sizing: border-box; }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--sage-bg);
-            color: var(--text);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background:
+                radial-gradient(circle at 10% 0%, rgba(251, 191, 36, 0.16) 0%, transparent 42%),
+                radial-gradient(circle at 92% 12%, rgba(45, 106, 79, 0.12) 0%, transparent 38%),
+                var(--craft-bg);
+            color: var(--ink);
             margin: 0;
-            padding: 0 16px 40px 16px;
+            padding: 0 16px 48px 16px;
+            min-height: 100vh;
         }
-        .container { max-width: 1060px; margin: 0 auto; }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
         header {
-            background: linear-gradient(135deg, #FEF3C7 0%, #E3F4EC 100%);
-            border: 1px solid #FDE68A;
-            border-radius: 0 0 24px 24px;
-            padding: 26px 20px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(125deg, #FFFBEB 0%, #FEF3C7 45%, #E3F4EC 100%);
+            border: 1px solid rgba(217, 119, 6, 0.22);
+            border-top: none;
+            border-radius: 0 0 28px 28px;
+            padding: 32px 24px 28px 24px;
             text-align: center;
-            margin-bottom: 22px;
-            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.08);
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-md);
         }
-        header h1 { margin: 0; color: var(--honey-dark); font-size: 2.1rem; }
-        header p { color: var(--sage-deep); margin: 6px 0 0 0; font-size: 1rem; font-weight: 500; }
-        .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+
+        header::before {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.22), transparent 70%);
+            top: -80px;
+            right: -50px;
+            pointer-events: none;
+        }
+
+        header::after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(45, 106, 79, 0.16), transparent 70%);
+            bottom: -75px;
+            left: -40px;
+            pointer-events: none;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--honey-800);
+            border: 1px solid var(--honey-200);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header h1 {
+            font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            color: var(--honey-800);
+            font-size: clamp(1.9rem, 4vw, 2.65rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            position: relative;
+            z-index: 1;
+        }
+
+        header p {
+            color: var(--craft-leaf);
+            margin: 8px auto 0 auto;
+            max-width: 620px;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.5;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
         .tab-btn {
-            background: var(--card-bg);
-            border: 1.5px solid var(--border-soft);
-            padding: 11px 20px;
-            border-radius: 30px;
+            background: var(--surface);
+            border: 1.5px solid var(--line);
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-family: inherit;
             font-size: 0.94rem;
             font-weight: 700;
             cursor: pointer;
-            color: var(--text);
-            transition: all 0.2s ease;
+            color: var(--ink);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
-        .tab-btn:hover { background: var(--honey-light); border-color: var(--honey-pastel); }
+
+        .tab-btn:hover {
+            transform: translateY(-2px);
+            background: var(--honey-50);
+            border-color: var(--honey-400);
+        }
+
         .tab-btn.active {
-            background: var(--honey-gold);
+            background: linear-gradient(135deg, var(--honey-500) 0%, var(--honey-600) 100%);
             color: #FFFFFF;
-            border-color: var(--honey-gold);
-            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+            border-color: var(--honey-600);
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.30);
         }
+
         .search-box {
-            background: var(--card-bg);
-            padding: 22px;
-            border-radius: 20px;
-            border: 1px solid var(--border-soft);
-            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.04);
-            margin-bottom: 22px;
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 24px;
+            border: 1px solid rgba(229, 233, 236, 0.9);
+            box-shadow: var(--shadow-md);
+            margin-bottom: 24px;
         }
-        .controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
-        input[type="text"], input[type="number"], input[type="password"], select, textarea {
-            padding: 12px 15px;
-            border: 1.5px solid var(--border-soft);
-            border-radius: 12px;
+
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select,
+        textarea {
+            padding: 12px 16px;
+            border: 1.5px solid var(--line);
+            border-radius: 14px;
             font-size: 0.95rem;
             font-family: inherit;
-            background: #FAFAFA;
-            color: var(--text);
+            background: var(--surface-soft);
+            color: var(--ink);
+            transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
         }
-        input[type="text"]:focus, input[type="number"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        input[type="password"]:focus,
+        select:focus,
+        textarea:focus {
             outline: none;
-            border-color: var(--honey-gold);
-            background: #FFFFFF;
+            border-color: var(--honey-500);
+            background: var(--surface);
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15);
         }
-        input[type="text"] { flex: 1; min-width: 220px; }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 230px;
+        }
+
         .rayon-control {
-            display: flex; align-items: center; gap: 10px;
-            background: #FFFBEB; padding: 9px 15px;
-            border-radius: 12px; border: 1.5px solid var(--honey-pastel);
-            flex-wrap: wrap; font-size: 0.92rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--honey-50);
+            padding: 10px 16px;
+            border-radius: 14px;
+            border: 1.5px solid var(--honey-200);
+            flex-wrap: wrap;
+            font-size: 0.9rem;
         }
-        input[type="range"] { accent-color: var(--honey-gold); cursor: pointer; }
-        .wilaya-dropdown { position: relative; min-width: 220px; }
+
+        input[type="range"] {
+            accent-color: var(--honey-600);
+            cursor: pointer;
+        }
+
+        .wilaya-dropdown {
+            position: relative;
+            min-width: 225px;
+        }
+
         .wilaya-btn {
-            width: 100%; padding: 12px 15px; background: #FFFBEB;
-            border: 1.5px solid var(--honey-pastel); border-radius: 12px;
-            font-size: 0.92rem; text-align: left; cursor: pointer;
-            display: flex; justify-content: space-between; align-items: center; gap: 8px;
-            color: var(--honey-dark); font-weight: 700;
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--honey-50);
+            border: 1.5px solid var(--honey-200);
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.92rem;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            color: var(--honey-800);
+            font-weight: 700;
+            transition: border-color 0.18s ease, background 0.18s ease;
         }
+
+        .wilaya-btn:hover {
+            background: var(--honey-100);
+            border-color: var(--honey-400);
+        }
+
         .wilaya-panel {
-            display: none; position: absolute; top: 108%; left: 0; width: 275px;
-            background: #FFFFFF; border: 1.5px solid var(--honey-pastel); border-radius: 14px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14); z-index: 600; padding: 12px; flex-direction: column;
+            display: none;
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 285px;
+            background: var(--surface);
+            border: 1.5px solid var(--honey-200);
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            z-index: 600;
+            padding: 12px;
+            flex-direction: column;
         }
-        .wilaya-list { overflow-y: auto; max-height: 210px; margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
-        .wilaya-list label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; }
-        .wilaya-list label:hover { background: var(--honey-light); }
+
+        .wilaya-list {
+            overflow-y: auto;
+            max-height: 220px;
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .wilaya-list label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 9px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 0.88rem;
+            transition: background 0.15s ease;
+        }
+
+        .wilaya-list label:hover {
+            background: var(--honey-100);
+        }
+
         button.btn-search {
-            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
-            color: #FFFFFF; border: none; padding: 12px 24px; border-radius: 12px;
-            font-size: 0.98rem; font-weight: 700; cursor: pointer;
-            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+            background: linear-gradient(135deg, var(--honey-400) 0%, var(--honey-600) 100%);
+            color: #FFFFFF;
+            border: none;
+            padding: 13px 26px;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(217, 119, 6, 0.28);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
         }
-        .categories { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border-soft); }
+
+        button.btn-search:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.03);
+            box-shadow: 0 10px 22px rgba(217, 119, 6, 0.35);
+        }
+
+        button.btn-search:active {
+            transform: translateY(0);
+        }
+
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--line);
+        }
+
         .cat-btn {
-            background: #F3F4F6; border: 1px solid var(--border-soft); padding: 7px 14px;
-            border-radius: 20px; font-size: 0.86rem; font-weight: 600; cursor: pointer; color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface-soft);
+            border: 1.5px solid var(--line);
+            padding: 8px 15px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: var(--ink-muted);
+            transition: all 0.16s ease;
         }
-        .cat-btn:hover { background: var(--honey-light); }
-        .cat-btn.active { background: var(--honey-pastel); color: var(--honey-dark); border-color: var(--honey-gold); font-weight: 700; }
-        #statut { text-align: center; color: var(--honey-dark); margin-bottom: 18px; font-weight: 700; font-size: 0.96rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+
+        .cat-btn:hover {
+            background: var(--honey-50);
+            color: var(--honey-800);
+            border-color: var(--honey-200);
+            transform: translateY(-1px);
+        }
+
+        .cat-btn.active {
+            background: linear-gradient(135deg, var(--honey-100) 0%, var(--honey-200) 100%);
+            color: var(--honey-800);
+            border-color: var(--honey-500);
+            box-shadow: 0 3px 10px rgba(217, 119, 6, 0.16);
+        }
+
+        #statut {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 20px auto;
+            padding: 9px 18px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--honey-200);
+            color: var(--honey-800);
+            font-weight: 700;
+            font-size: 0.93rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .status-wrapper {
+            text-align: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
+            gap: 22px;
+        }
+
         .card {
-            background: var(--card-bg); border-radius: 18px; border: 1px solid var(--border-soft);
-            overflow: hidden; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-            display: flex; flex-direction: column; position: relative; transition: transform 0.2s ease;
+            background: var(--surface);
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        .card:hover { transform: translateY(-4px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.09); }
-        .card-img-wrapper { position: relative; width: 100%; height: 185px; background: #FFFBEB; overflow: hidden; }
-        .card img { width: 100%; height: 100%; object-fit: cover; }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--honey-200);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-img-wrapper {
+            position: relative;
+            width: 100%;
+            height: 185px;
+            background: var(--honey-50);
+            overflow: hidden;
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.35s ease;
+        }
+
+        .card:hover img {
+            transform: scale(1.03);
+        }
+
         .placeholder-img {
-            width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-            background: linear-gradient(135deg, #FEF3C7 0%, #E3F4EC 100%);
-            color: var(--honey-dark); font-weight: 800; font-size: 1.15rem;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 16px;
+            text-align: center;
+            background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 48%, #E3F4EC 100%);
+            color: var(--honey-800);
+            font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            font-size: 1.15rem;
         }
+
+        .placeholder-icon {
+            font-size: 2rem;
+            line-height: 1;
+        }
+
         .badges-overlay {
-            position: absolute; top: 10px; right: 10px; left: 10px;
-            display: flex; justify-content: space-between; gap: 6px; pointer-events: none;
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            left: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
         }
-        .badge { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.78rem; }
-        .badge-urgent { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
-        .badge-normal { background: #D8F3DC; color: #1B4332; border: 1px solid #95D5B2; }
-        .badge-source { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
-        .card-body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
-        .card-top-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; }
-        .metier-tag { font-size: 0.78rem; color: var(--honey-dark); background: var(--honey-light); padding: 4px 10px; border-radius: 8px; font-weight: 700; }
-        .rating-badge { font-size: 0.78rem; background: #D8F3DC; color: #1B4332; padding: 4px 9px; border-radius: 8px; font-weight: 700; }
-        .card-title { font-size: 1.08rem; font-weight: 700; color: var(--text); margin: 0 0 8px 0; line-height: 1.35; }
-        .card-desc { font-size: 0.88rem; color: var(--muted); margin: 0 0 12px 0; line-height: 1.45; }
-        .store-info { font-size: 0.85rem; color: var(--muted); margin-top: auto; padding-top: 10px; border-top: 1px solid #F3F4F6; line-height: 1.45; }
-        .card-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+
+        .badge {
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 0.74rem;
+            letter-spacing: 0.02em;
+            backdrop-filter: blur(6px);
+        }
+
+        .badge-urgent {
+            background: rgba(254, 226, 226, 0.95);
+            color: var(--danger-ink);
+            border: 1px solid #FCA5A5;
+        }
+
+        .badge-normal {
+            background: rgba(216, 243, 220, 0.95);
+            color: var(--craft-sage);
+            border: 1px solid #95D5B2;
+        }
+
+        .badge-source {
+            background: rgba(224, 231, 255, 0.95);
+            color: #3730A3;
+            border: 1px solid #C7D2FE;
+        }
+
+        .card-body {
+            padding: 18px 20px 20px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-top-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .metier-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            color: var(--honey-800);
+            background: var(--honey-100);
+            border: 1px solid var(--honey-200);
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+
+        .rating-badge {
+            font-size: 0.78rem;
+            background: var(--craft-mint);
+            color: var(--craft-sage);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--ink);
+            margin: 0 0 8px 0;
+            line-height: 1.35;
+        }
+
+        .card-desc {
+            font-size: 0.89rem;
+            color: var(--ink-muted);
+            margin: 0 0 14px 0;
+            line-height: 1.5;
+        }
+
+        .store-info {
+            font-size: 0.85rem;
+            color: var(--ink-muted);
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px dashed var(--line);
+            line-height: 1.55;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
         .card-link {
-            flex: 1; text-align: center; padding: 9px 6px; background: #F3F4F6;
-            color: var(--text); text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 0.80rem;
-            border: none; cursor: pointer;
+            flex: 1;
+            text-align: center;
+            padding: 10px 8px;
+            background: var(--surface-soft);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            text-decoration: none;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.81rem;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
         }
-        .card-link:hover { background: var(--honey-light); }
-        .card-link.whatsapp { background: #25D366; color: #FFFFFF; }
-        .card-link.source { background: #E0E7FF; color: #3730A3; }
-        .card-link.close-btn { background: #FEE2E2; color: #991B1B; }
+
+        .card-link:hover {
+            transform: translateY(-1px);
+            background: var(--honey-100);
+        }
+
+        .card-link.whatsapp {
+            background: linear-gradient(135deg, #25D366 0%, #16A34A 100%);
+            color: #FFFFFF;
+            border: none;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.22);
+        }
+
+        .card-link.source {
+            background: #EEF2FF;
+            color: #3730A3;
+            border-color: #C7D2FE;
+        }
+
+        .card-link.close-btn {
+            background: var(--danger-bg);
+            color: var(--danger-ink);
+            border-color: #FECACA;
+        }
+
         .modal-overlay {
-            display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
-            backdrop-filter: blur(3px); z-index: 1000; align-items: center; justify-content: center; padding: 15px;
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 32, 38, 0.52);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
         }
+
         .modal-box {
-            background: #FFFFFF; width: 100%; max-width: 460px; border-radius: 20px;
-            padding: 22px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); max-height: 90vh; overflow-y: auto;
+            background: var(--surface);
+            width: 100%;
+            max-width: 470px;
+            border-radius: 22px;
+            padding: 24px;
+            border: 1px solid var(--honey-200);
+            box-shadow: var(--shadow-lg);
+            max-height: 90vh;
+            overflow-y: auto;
         }
+
         footer {
-            margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--border-soft);
-            text-align: center; color: var(--muted); font-size: 0.88rem;
-            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            margin-top: 44px;
+            padding: 24px 16px;
+            border-top: 1px solid var(--line);
+            text-align: center;
+            color: var(--ink-muted);
+            font-size: 0.89rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
         }
+
         .btn-admin {
-            display: inline-flex; align-items: center; gap: 6px;
-            background: #FFFFFF; color: var(--honey-dark); border: 1.5px solid var(--honey-pastel);
-            padding: 8px 16px; border-radius: 20px; text-decoration: none; font-weight: 700; font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface);
+            color: var(--honey-800);
+            border: 1.5px solid var(--honey-200);
+            padding: 9px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .btn-admin:hover {
+            transform: translateY(-2px);
+            background: var(--honey-50);
         }
     </style>
 </head>
 <body>
 <div class="container">
     <header>
+        <div class="hero-badge">🇩🇿 Réseau Artisans & Chantiers en Algérie</div>
         <h1>🐝 Ruche Artisan</h1>
-        <p>Demandes de travaux & Artisans qualifiés extraits en temps réel en Algérie</p>
+        <p>Trouvez rapidement un artisan de confiance ou publiez votre besoin de travaux près de chez vous</p>
     </header>
+
     <div class="tabs">
         <button class="tab-btn active" id="tabDemandes" onclick="changerMode('demandes')">📋 Demandes de travaux (Pour Artisans)</button>
         <button class="tab-btn" id="tabArtisans" onclick="changerMode('artisans')">👷 Offres & Annuaire Artisans</button>
-        <button class="tab-btn" id="tabPublier" onclick="changerMode('publier')">➕ Publier directement (Option)</button>
+        <button class="tab-btn" id="tabPublier" onclick="changerMode('publier')">➕ Publier directement</button>
     </div>
 
     <div id="vueRecherche">
@@ -195,7 +673,7 @@
                 <div class="rayon-control">
                     <label for="rayon" id="labelRayon">Rayon : <strong><span id="rayonVal">50</span> km</strong></label>
                     <input type="range" id="rayon" min="5" max="2000" step="5" value="50" oninput="document.getElementById('rayonVal').textContent = this.value">
-                    <label style="cursor: pointer; font-weight: 700; color: var(--honey-dark);">
+                    <label style="cursor: pointer; font-weight: 800; color: var(--honey-800);">
                         <input type="checkbox" id="toutTerritoire" onchange="basculerNational(this)"> 🇩🇿 Tout le pays
                     </label>
                 </div>
@@ -207,28 +685,30 @@
                     <div class="wilaya-panel" id="panelWilayas">
                         <input type="text" id="filtreTexteWilaya" placeholder="Chercher une wilaya (ex: Oran, 16)..." style="padding: 8px; font-size: 0.88rem; min-width: auto;" oninput="filtrerListeWilayas(this.value)">
                         <div class="wilaya-list" id="listeCheckboxesWilayas"></div>
-                        <button type="button" class="cat-btn" style="margin-top: 8px; width: 100%; font-size: 0.82rem;" onclick="reinitialiserWilayas()">Tout décocher (Mode GPS)</button>
+                        <button type="button" class="cat-btn" style="margin-top: 8px; width: 100%; font-size: 0.82rem; justify-content: center;" onclick="reinitialiserWilayas()">Tout décocher (Mode GPS)</button>
                     </div>
                 </div>
                 <button class="btn-search" onclick="lancerRecherche()">🔍 Chercher</button>
             </div>
             <div class="categories" id="filtresMetiers">
-                <button class="cat-btn active" onclick="choisirMetier('Tous', this)">Tous métiers</button>
-                <button class="cat-btn" onclick="choisirMetier('Maçonnerie', this)">Maçonnerie</button>
-                <button class="cat-btn" onclick="choisirMetier('Électricité', this)">Électricité</button>
-                <button class="cat-btn" onclick="choisirMetier('Plomberie', this)">Plomberie</button>
-                <button class="cat-btn" onclick="choisirMetier('Peinture & Déco', this)">Peinture & Déco</button>
-                <button class="cat-btn" onclick="choisirMetier('Climatisation & Froid', this)">Climatisation & Froid</button>
-                <button class="cat-btn" onclick="choisirMetier('Menuiserie Bois/Alu', this)">Menuiserie</button>
-                <button class="cat-btn" onclick="choisirMetier('Ferronnerie & Soudure', this)">Ferronnerie</button>
-                <button class="cat-btn" onclick="choisirMetier('Carrelage & Faïence', this)">Carrelage</button>
-                <button class="cat-btn" onclick="choisirMetier('Étanchéité & Toiture', this)">Étanchéité</button>
-                <button class="cat-btn" onclick="choisirMetier('Nettoyage', this)">Nettoyage</button>
-                <button class="cat-btn" onclick="choisirMetier('Entretien des espaces verts', this)">Espaces verts</button>
-                <button class="cat-btn" onclick="choisirMetier('Dépannage & Multiservices', this)">Multiservices</button>
+                <button class="cat-btn active" onclick="choisirMetier('Tous', this)">🐝 Tous métiers</button>
+                <button class="cat-btn" onclick="choisirMetier('Maçonnerie', this)">🧱 Maçonnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Électricité', this)">⚡ Électricité</button>
+                <button class="cat-btn" onclick="choisirMetier('Plomberie', this)">🔧 Plomberie</button>
+                <button class="cat-btn" onclick="choisirMetier('Peinture & Déco', this)">🎨 Peinture & Déco</button>
+                <button class="cat-btn" onclick="choisirMetier('Climatisation & Froid', this)">❄️ Climatisation & Froid</button>
+                <button class="cat-btn" onclick="choisirMetier('Menuiserie Bois/Alu', this)">🪚 Menuiserie</button>
+                <button class="cat-btn" onclick="choisirMetier('Ferronnerie & Soudure', this)">⚒️ Ferronnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Carrelage & Faïence', this)">🔲 Carrelage</button>
+                <button class="cat-btn" onclick="choisirMetier('Étanchéité & Toiture', this)">🏠 Étanchéité</button>
+                <button class="cat-btn" onclick="choisirMetier('Nettoyage', this)">🧹 Nettoyage</button>
+                <button class="cat-btn" onclick="choisirMetier('Entretien des espaces verts', this)">🌿 Espaces verts</button>
+                <button class="cat-btn" onclick="choisirMetier('Dépannage & Multiservices', this)">🛠️ Multiservices</button>
             </div>
         </div>
-        <div id="statut">Chargement des annonces...</div>
+        <div class="status-wrapper">
+            <div id="statut">Chargement des annonces...</div>
+        </div>
         <div class="grid" id="resultats"></div>
     </div>
 
@@ -239,7 +719,7 @@
         </div>
 
         <div id="formDemande" style="display: grid; gap: 12px;">
-            <h3 style="margin: 0; color: var(--honey-dark);">📋 Décrire votre besoin de travaux ou dépannage</h3>
+            <h3 style="margin: 0; color: var(--honey-800);">📋 Décrire votre besoin de travaux ou dépannage</h3>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <input type="text" id="demNom" placeholder="Votre nom ou prénom" style="flex: 2;">
                 <input type="password" id="demPin" maxlength="6" placeholder="🔑 Code PIN (4 chiffres)" style="flex: 1; min-width: 150px;">
@@ -251,18 +731,18 @@
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <input type="text" id="demTel" placeholder="Téléphone / WhatsApp (ex: 0550123456)" style="flex: 1;">
                 <select id="demMetier" style="flex: 1; min-width: 190px;">
-                    <option value="Maçonnerie">Maçonnerie</option>
-                    <option value="Électricité">Électricité</option>
-                    <option value="Plomberie">Plomberie</option>
-                    <option value="Peinture & Déco">Peinture & Déco</option>
-                    <option value="Climatisation & Froid">Climatisation & Froid</option>
-                    <option value="Menuiserie Bois/Alu">Menuiserie Bois/Alu</option>
-                    <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
-                    <option value="Carrelage & Faïence">Carrelage & Faïence</option>
-                    <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
-                    <option value="Nettoyage">Nettoyage</option>
-                    <option value="Entretien des espaces verts">Entretien des espaces verts</option>
-                    <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
+                    <option value="Maçonnerie">🧱 Maçonnerie</option>
+                    <option value="Électricité">⚡ Électricité</option>
+                    <option value="Plomberie">🔧 Plomberie</option>
+                    <option value="Peinture & Déco">🎨 Peinture & Déco</option>
+                    <option value="Climatisation & Froid">❄️ Climatisation & Froid</option>
+                    <option value="Menuiserie Bois/Alu">🪚 Menuiserie Bois/Alu</option>
+                    <option value="Ferronnerie & Soudure">⚒️ Ferronnerie & Soudure</option>
+                    <option value="Carrelage & Faïence">🔲 Carrelage & Faïence</option>
+                    <option value="Étanchéité & Toiture">🏠 Étanchéité & Toiture</option>
+                    <option value="Nettoyage">🧹 Nettoyage</option>
+                    <option value="Entretien des espaces verts">🌿 Entretien des espaces verts</option>
+                    <option value="Dépannage & Multiservices">🛠️ Dépannage & Multiservices</option>
                 </select>
             </div>
             <input type="text" id="demTitre" placeholder="Titre court (ex: Fuite d'eau sous évier cuisine)">
@@ -274,8 +754,8 @@
                 </select>
                 <input type="text" id="demBudget" placeholder="Budget estimé ou 'Sur devis' (optionnel)" style="flex: 1;">
             </div>
-            <div style="background: #FFFBEB; padding: 12px; border: 1.5px dashed var(--honey-pastel); border-radius: 12px;">
-                <label style="font-weight: 700; color: var(--honey-dark); display: block; margin-bottom: 5px;">📸 Photo du chantier / problème (optionnel) :</label>
+            <div style="background: var(--honey-50); padding: 14px; border: 1.5px dashed var(--honey-400); border-radius: 14px;">
+                <label style="font-weight: 700; color: var(--honey-800); display: block; margin-bottom: 6px;">📸 Photo du chantier / problème (optionnel) :</label>
                 <input type="file" id="demPhoto" accept="image/*">
             </div>
             <button type="button" class="btn-search" onclick="publierDemande()">🚀 Publier ma demande</button>
@@ -283,7 +763,7 @@
         </div>
 
         <div id="formArtisan" style="display: none; gap: 12px;">
-            <h3 style="margin: 0; color: var(--honey-dark);">👷 Créer ma fiche artisan / technicien</h3>
+            <h3 style="margin: 0; color: var(--honey-800);">👷 Créer ma fiche artisan / technicien</h3>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <input type="text" id="artNom" placeholder="Votre nom ou nom d'atelier (ex: Karim Plomberie)" style="flex: 2;">
                 <input type="password" id="artPin" maxlength="6" placeholder="🔑 Code PIN (4 chiffres)" style="flex: 1; min-width: 150px;">
@@ -295,23 +775,23 @@
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                 <input type="text" id="artTel" placeholder="Téléphone / WhatsApp (ex: 0550123456)" style="flex: 1;">
                 <select id="artMetier" style="flex: 1; min-width: 190px;">
-                    <option value="Maçonnerie">Maçonnerie</option>
-                    <option value="Électricité">Électricité</option>
-                    <option value="Plomberie">Plomberie</option>
-                    <option value="Peinture & Déco">Peinture & Déco</option>
-                    <option value="Climatisation & Froid">Climatisation & Froid</option>
-                    <option value="Menuiserie Bois/Alu">Menuiserie Bois/Alu</option>
-                    <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
-                    <option value="Carrelage & Faïence">Carrelage & Faïence</option>
-                    <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
-                    <option value="Nettoyage">Nettoyage</option>
-                    <option value="Entretien des espaces verts">Entretien des espaces verts</option>
-                    <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
+                    <option value="Maçonnerie">🧱 Maçonnerie</option>
+                    <option value="Électricité">⚡ Électricité</option>
+                    <option value="Plomberie">🔧 Plomberie</option>
+                    <option value="Peinture & Déco">🎨 Peinture & Déco</option>
+                    <option value="Climatisation & Froid">❄️ Climatisation & Froid</option>
+                    <option value="Menuiserie Bois/Alu">🪚 Menuiserie Bois/Alu</option>
+                    <option value="Ferronnerie & Soudure">⚒️ Ferronnerie & Soudure</option>
+                    <option value="Carrelage & Faïence">🔲 Carrelage & Faïence</option>
+                    <option value="Étanchéité & Toiture">🏠 Étanchéité & Toiture</option>
+                    <option value="Nettoyage">🧹 Nettoyage</option>
+                    <option value="Entretien des espaces verts">🌿 Entretien des espaces verts</option>
+                    <option value="Dépannage & Multiservices">🛠️ Dépannage & Multiservices</option>
                 </select>
             </div>
             <textarea id="artDesc" rows="2" placeholder="Vos spécialités, années d'expérience, devis gratuit, déplacement..."></textarea>
-            <div style="background: #FFFBEB; padding: 12px; border: 1.5px dashed var(--honey-pastel); border-radius: 12px;">
-                <label style="font-weight: 700; color: var(--honey-dark); display: block; margin-bottom: 5px;">📸 Photo de vos réalisations (optionnel) :</label>
+            <div style="background: var(--honey-50); padding: 14px; border: 1.5px dashed var(--honey-400); border-radius: 14px;">
+                <label style="font-weight: 700; color: var(--honey-800); display: block; margin-bottom: 6px;">📸 Photo de vos réalisations (optionnel) :</label>
                 <input type="file" id="artPhoto" accept="image/*">
             </div>
             <button type="button" class="btn-search" onclick="publierArtisan()">👷 Publier ma fiche artisan</button>
@@ -330,8 +810,8 @@
 
 <div class="modal-overlay" id="modalAvisArtisan">
     <div class="modal-box">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h3 id="titreModalArtisan" style="margin: 0; color: var(--honey-dark);">Évaluer cet artisan</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 id="titreModalArtisan" style="margin: 0; color: var(--honey-800);">Évaluer cet artisan</h3>
             <button onclick="fermerModalArtisan()" style="border: none; background: none; font-size: 1.3rem; cursor: pointer;">✖</button>
         </div>
         <select id="noteArtisan" style="width: 100%; margin-bottom: 10px;">
@@ -344,7 +824,7 @@
         <textarea id="comAvisArtisan" rows="2" style="width: 100%; margin-bottom: 10px;" placeholder="Votre retour sur la ponctualité, le prix et la qualité du travail..."></textarea>
         <button type="button" class="btn-search" style="width: 100%;" onclick="envoyerAvisArtisan()">Envoyer mon avis</button>
         <p id="statutAvisArtisan" style="text-align: center; font-weight: 700; margin: 8px 0;"></p>
-        <hr style="border: none; border-top: 1px solid var(--border-soft); margin: 12px 0;">
+        <hr style="border: none; border-top: 1px solid var(--line); margin: 12px 0;">
         <div id="listeAvisArtisan" style="max-height: 180px; overflow-y: auto;"></div>
     </div>
 </div>
@@ -379,6 +859,24 @@
             .replace(/\s*&\s*/g, " et ")
             .replace(/\s+/g, " ")
             .trim();
+    }
+
+    function iconeMetier(metier) {
+        const norm = normaliserFiltreMetier(metier);
+        if (!norm || norm === "tous") return "🐝";
+        if (norm.includes("maconner")) return "🧱";
+        if (norm.includes("electric")) return "⚡";
+        if (norm.includes("plomber")) return "🔧";
+        if (norm.includes("peint") || norm.includes("deco")) return "🎨";
+        if (norm.includes("clim") || norm.includes("froid")) return "❄️";
+        if (norm.includes("menuis")) return "🪚";
+        if (norm.includes("ferron") || norm.includes("soud")) return "⚒️";
+        if (norm.includes("carrel") || norm.includes("faienc")) return "🔲";
+        if (norm.includes("etanche") || norm.includes("toitur")) return "🏠";
+        if (norm.includes("nettoy")) return "🧹";
+        if (norm.includes("espace") || norm.includes("vert") || norm.includes("jardin")) return "🌿";
+        if (norm.includes("depann") || norm.includes("multiservice")) return "🛠️";
+        return "🛠️";
     }
 
     function correspondAuMetierActif(metierItem) {
@@ -459,7 +957,7 @@
         const slider = document.getElementById('rayon');
         const label = document.getElementById('labelRayon');
         if (slider && obtenirWilayasCoches().length === 0) slider.disabled = checkbox.checked;
-        label.style.opacity = checkbox.checked ? "0.5" : "1";
+        label.style.opacity = checkbox.checked ? "0.55" : "1";
     }
 
     function changerMode(nouveauMode) {
@@ -553,17 +1051,18 @@
         );
 
         const libelle = modeActif === 'demandes' ? "demande(s) de travaux trouvée(s)" : "artisan(s) qualifié(s) trouvé(s)";
-        const filtreLabel = metierActif && metierActif !== "Tous" ? ` — ${metierActif}` : "";
+        const filtreLabel = metierActif && metierActif !== "Tous" ? ` — ${iconeMetier(metierActif)} ${metierActif}` : "";
         statut.textContent = `🐝 ${liste.length} ${libelle}${filtreLabel}`;
 
         liste.forEach(item => {
             const estExtraitWeb = item.lien_source && item.lien_source.startsWith("http");
             const urlOrigine = estExtraitWeb ? item.lien_source.split('#')[0] : "";
             const estDirect = item.lien_source && item.lien_source.startsWith("direct_");
+            const icone = iconeMetier(item.metier);
 
             const visuel = item.url_photo
-                ? `<img src="${item.url_photo}" alt="Photo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="placeholder-img" style="display:none;">🐝 Ruche Artisan</div>`
-                : `<div class="placeholder-img">🐝 ${item.metier || 'Ruche Artisan'}</div>`;
+                ? `<img src="${item.url_photo}" alt="Photo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="placeholder-img" style="display:none;"><span class="placeholder-icon">${icone}</span><span>${item.metier || 'Ruche Artisan'}</span></div>`
+                : `<div class="placeholder-img"><span class="placeholder-icon">${icone}</span><span>${item.metier || 'Ruche Artisan'}</span></div>`;
 
             const carte = document.createElement('div');
             carte.className = 'card';
@@ -580,7 +1079,7 @@
                 carte.innerHTML = `
                     <div class="card-img-wrapper"><div class="badges-overlay">${badgeSrc}${badgeUrgence}</div>${visuel}</div>
                     <div class="card-body">
-                        <div class="card-top-meta"><span class="metier-tag">🛠️ ${item.metier}</span><span class="rating-badge">${item.budget_estime || 'Sur devis'}</span></div>
+                        <div class="card-top-meta"><span class="metier-tag">${icone} ${item.metier}</span><span class="rating-badge">${item.budget_estime || 'Sur devis'}</span></div>
                         <h3 class="card-title">${item.titre_besoin}</h3>
                         <p class="card-desc">${item.description || ''}</p>
                         <div class="store-info">👤 <strong>${item.nom_client}</strong> — ${item.wilaya} (${item.quartier || ''})<br>📍 À <strong>${item.distance_km} km</strong></div>
@@ -597,7 +1096,7 @@
                 carte.innerHTML = `
                     <div class="card-img-wrapper"><div class="badges-overlay">${badgeSrc}<span></span></div>${visuel}</div>
                     <div class="card-body">
-                        <div class="card-top-meta"><span class="metier-tag">👷 ${item.metier}</span><span class="rating-badge">${noteTxt}</span></div>
+                        <div class="card-top-meta"><span class="metier-tag">${icone} ${item.metier}</span><span class="rating-badge">${noteTxt}</span></div>
                         <h3 class="card-title">${item.nom_atelier}</h3>
                         <p class="card-desc">${item.description_service || ''}</p>
                         <div class="store-info">📍 <strong>${item.wilaya}</strong> (${item.quartier || ''}) — À <strong>${item.distance_km} km</strong></div>
