@@ -181,7 +181,6 @@
     <header>
         <h1>🐝 Ruche Artisan</h1>
         <p>Demandes de travaux & Artisans qualifiés extraits en temps réel en Algérie</p>
-        
     </header>
     <div class="tabs">
         <button class="tab-btn active" id="tabDemandes" onclick="changerMode('demandes')">📋 Demandes de travaux (Pour Artisans)</button>
@@ -214,19 +213,20 @@
                 <button class="btn-search" onclick="lancerRecherche()">🔍 Chercher</button>
             </div>
             <div class="categories" id="filtresMetiers">
-                                <button class="cat-btn active" onclick="choisirMetier('Tous', this)">Tous métiers</button>
-                                <button class="cat-btn" onclick="choisirMetier('Maçonnerie', this)">Maçonnerie</button>
-                                <button class="cat-btn" onclick="choisirMetier('Électricité', this)">Électricité</button>
-                                <button class="cat-btn" onclick="choisirMetier('Plomberie', this)">Plomberie</button>
-                                <button class="cat-btn" onclick="choisirMetier('Peinture & Déco', this)">Peinture & Déco</button>
-                                <button class="cat-btn" onclick="choisirMetier('Climatisation & Froid', this)">Climatisation & Froid</button>
-                                <button class="cat-btn" onclick="choisirMetier('Menuiserie Bois/Alu', this)">Menuiserie</button>
-                                <button class="cat-btn" onclick="choisirMetier('Ferronnerie & Soudure', this)">Ferronnerie</button>
-                                <button class="cat-btn" onclick="choisirMetier('Carrelage & Faïence', this)">Carrelage</button>
-                                <button class="cat-btn" onclick="choisirMetier('Étanchéité & Toiture', this)">Étanchéité</button>
-                                <button class="cat-btn" onclick="choisirMetier('Nettoyage', this)">Nettoyage</button>
-                                <button class="cat-btn" onclick="choisirMetier('Entretien des espaces verts', this)">Espaces verts</button>
-                                <button class="cat-btn" onclick="choisirMetier('Dépannage & Multiservices', this)">Multiservices</button>            </div>
+                <button class="cat-btn active" onclick="choisirMetier('Tous', this)">Tous métiers</button>
+                <button class="cat-btn" onclick="choisirMetier('Maçonnerie', this)">Maçonnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Électricité', this)">Électricité</button>
+                <button class="cat-btn" onclick="choisirMetier('Plomberie', this)">Plomberie</button>
+                <button class="cat-btn" onclick="choisirMetier('Peinture & Déco', this)">Peinture & Déco</button>
+                <button class="cat-btn" onclick="choisirMetier('Climatisation & Froid', this)">Climatisation & Froid</button>
+                <button class="cat-btn" onclick="choisirMetier('Menuiserie Bois/Alu', this)">Menuiserie</button>
+                <button class="cat-btn" onclick="choisirMetier('Ferronnerie & Soudure', this)">Ferronnerie</button>
+                <button class="cat-btn" onclick="choisirMetier('Carrelage & Faïence', this)">Carrelage</button>
+                <button class="cat-btn" onclick="choisirMetier('Étanchéité & Toiture', this)">Étanchéité</button>
+                <button class="cat-btn" onclick="choisirMetier('Nettoyage', this)">Nettoyage</button>
+                <button class="cat-btn" onclick="choisirMetier('Entretien des espaces verts', this)">Espaces verts</button>
+                <button class="cat-btn" onclick="choisirMetier('Dépannage & Multiservices', this)">Multiservices</button>
+            </div>
         </div>
         <div id="statut">Chargement des annonces...</div>
         <div class="grid" id="resultats"></div>
@@ -260,6 +260,8 @@
                     <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
                     <option value="Carrelage & Faïence">Carrelage & Faïence</option>
                     <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
+                    <option value="Nettoyage">Nettoyage</option>
+                    <option value="Entretien des espaces verts">Entretien des espaces verts</option>
                     <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
                 </select>
             </div>
@@ -302,6 +304,8 @@
                     <option value="Ferronnerie & Soudure">Ferronnerie & Soudure</option>
                     <option value="Carrelage & Faïence">Carrelage & Faïence</option>
                     <option value="Étanchéité & Toiture">Étanchéité & Toiture</option>
+                    <option value="Nettoyage">Nettoyage</option>
+                    <option value="Entretien des espaces verts">Entretien des espaces verts</option>
                     <option value="Dépannage & Multiservices">Dépannage & Multiservices</option>
                 </select>
             </div>
@@ -310,7 +314,7 @@
                 <label style="font-weight: 700; color: var(--honey-dark); display: block; margin-bottom: 5px;">📸 Photo de vos réalisations (optionnel) :</label>
                 <input type="file" id="artPhoto" accept="image/*">
             </div>
-            <button type="button" class="btn-search" onclick="publierArtisan()">👷 
+            <button type="button" class="btn-search" onclick="publierArtisan()">👷 Publier ma fiche artisan</button>
             <p id="statutArtisan" style="text-align: center; font-weight: 700; margin: 4px 0 0 0;"></p>
         </div>
     </div>
@@ -318,8 +322,8 @@
     <footer>
         <div>🐝 <strong>Ruche Artisan Algérie</strong> — Mise en relation directe Demandeurs & Artisans</div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-            <a class="btn-admin" href="https://wa.me." target="_blank">💬 WhatsApp Admin (0560 98 79 40)</a>
-            <a class="btn-admin" href="mailto:deserteagledhm964@https://gmail.com">✉️ E-mail Admin</a>
+            <a class="btn-admin" href="https://wa.me/213560987940" target="_blank">💬 WhatsApp Admin (0560 98 79 40)</a>
+            <a class="btn-admin" href="mailto:deserteagledhm964@gmail.com">✉️ E-mail Admin</a>
         </div>
     </footer>
 </div>
@@ -365,6 +369,25 @@
     let metierActif = "Tous";
     let donneesActuelles = [];
     let artisanEnCoursEval = null;
+
+    function normaliserFiltreMetier(val) {
+        return (val || "")
+            .toString()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s*&\s*/g, " et ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function correspondAuMetierActif(metierItem) {
+        if (!metierActif || metierActif === "Tous") return true;
+        const filtreNorm = normaliserFiltreMetier(metierActif);
+        const itemNorm = normaliserFiltreMetier(metierItem);
+        if (!itemNorm) return false;
+        return itemNorm === filtreNorm || itemNorm.includes(filtreNorm) || filtreNorm.includes(itemNorm);
+    }
 
     function initialiserWilayas() {
         const conteneur = document.getElementById('listeCheckboxesWilayas');
@@ -462,23 +485,9 @@
     }
 
     function choisirMetier(metier, btn) {
-    const filtreNormalise = normaliserFiltreMetier(metierActif);
-    const correspondMetier =
-        metierActif === "Tous" ||
-        normaliserFiltreMetier(item.metier) === filtreNormalise ||
-        normaliserFiltreMetier(item.metier).includes(filtreNormalise);
+        metierActif = metier;
         document.querySelectorAll('#filtresMetiers .cat-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        function normaliserFiltreMetier(val) {
-        return (val || "")
-            .toString()
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/\s*&\s*/g, " et ")
-            .replace(/\s+/g, " ")
-            .trim();
-    }
+        if (btn) btn.classList.add('active');
         afficherResultats();
     }
 
@@ -509,7 +518,15 @@
             const rep = await fetch('/api/recherche', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mode: modeActif, lat, lon, rayon, mot_cle: motCle, wilayas })
+                body: JSON.stringify({
+                    mode: modeActif,
+                    lat,
+                    lon,
+                    rayon,
+                    mot_cle: motCle,
+                    wilayas,
+                    metier: metierActif
+                })
             });
             donneesActuelles = await rep.json();
             afficherResultats();
@@ -523,19 +540,21 @@
         let num = tel.replace(/\s+/g, '').replace(/[^0-9+]/g, '');
         if (num.startsWith("0")) num = "213" + num.substring(1);
         else if (num.startsWith("+")) num = num.substring(1);
-        return `<a class="card-link whatsapp" href="https://wa.me{num}?text=${encodeURIComponent(texteMsg)}" target="_blank">💬 WhatsApp</a>`;
+        return `<a class="card-link whatsapp" href="https://wa.me/${num}?text=${encodeURIComponent(texteMsg)}" target="_blank">💬 WhatsApp</a>`;
     }
+
     function afficherResultats() {
         const grille = document.getElementById('resultats');
         const statut = document.getElementById('statut');
         grille.innerHTML = "";
 
-        const liste = donneesActuelles.filter(item =>
-            metierActif === "Tous" || (item.metier || "").toLowerCase() === metierActif.toLowerCase()
+        const liste = (Array.isArray(donneesActuelles) ? donneesActuelles : []).filter(item =>
+            correspondAuMetierActif(item.metier)
         );
 
         const libelle = modeActif === 'demandes' ? "demande(s) de travaux trouvée(s)" : "artisan(s) qualifié(s) trouvé(s)";
-        statut.textContent = `🐝 ${liste.length} ${libelle}`;
+        const filtreLabel = metierActif && metierActif !== "Tous" ? ` — ${metierActif}` : "";
+        statut.textContent = `🐝 ${liste.length} ${libelle}${filtreLabel}`;
 
         liste.forEach(item => {
             const estExtraitWeb = item.lien_source && item.lien_source.startsWith("http");
@@ -698,12 +717,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('a[href*="wa.me"]').forEach(a => {
-            a.href = "https://wa.me" + encodeURIComponent("Bonjour Admin Ruche Artisan, je vous contacte au sujet de la plateforme.");
-        });
-        document.querySelectorAll('a[href*="gmail.com"]').forEach(a => {
-            a.href = "mailto:deserteagledhm964@https://gmail.com" + encodeURIComponent("Contact Ruche Artisan Algérie");
-        });
         document.getElementById('toutTerritoire').checked = true;
         basculerNational(document.getElementById('toutTerritoire'));
         lancerRecherche();
