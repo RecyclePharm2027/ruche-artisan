@@ -465,6 +465,16 @@
         metierActif = metier;
         document.querySelectorAll('#filtresMetiers .cat-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
+        function normaliserFiltreMetier(val) {
+        return (val || "")
+            .toString()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s*&\s*/g, " et ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
         afficherResultats();
     }
 
