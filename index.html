@@ -462,7 +462,11 @@
     }
 
     function choisirMetier(metier, btn) {
-        metierActif = metier;
+    const filtreNormalise = normaliserFiltreMetier(metierActif);
+    const correspondMetier =
+        metierActif === "Tous" ||
+        normaliserFiltreMetier(item.metier) === filtreNormalise ||
+        normaliserFiltreMetier(item.metier).includes(filtreNormalise);
         document.querySelectorAll('#filtresMetiers .cat-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         function normaliserFiltreMetier(val) {
