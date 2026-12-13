@@ -116,7 +116,7 @@ class ServeurRucheArtisan(SimpleHTTPRequestHandler):
                     resultats.append(item)
 
                 self.envoyer_json(200, resultats)           
-                except Exception as e:
+            except Exception as e:
                 print("ERREUR RECHERCHE:", e, flush=True)
                 self.envoyer_json(400, {"erreur": str(e)})
             return
