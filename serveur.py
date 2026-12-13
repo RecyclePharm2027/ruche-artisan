@@ -1,4 +1,5 @@
 import os
+import unicodedata
 import json
 import math
 import time
@@ -44,7 +45,16 @@ def verifier_moderation_ia(texte, image_base64=""):
         return True, ""
     except Exception:
         return True, ""
-
+def normaliser_metier_filtre(val):
+    if not val:
+        return ""
+    texte = "".join(
+        c for c in unicodedata.normalize("NFD", str(val).lower())
+        if unicodedata.category(c) != "Mn"
+    )
+    texte = texte.replace("&", " et ")
+    return " ".join(texte.split()).strip()
+    
 class ServeurRucheArtisan(SimpleHTTPRequestHandler):
     def envoyer_json(self, code, donnees):
         self.send_response(code)
@@ -65,6 +75,8 @@ class ServeurRucheArtisan(SimpleHTTPRequestHandler):
                 rayon = float(donnees.get('rayon', 5000))
                 mot_cle = donnees.get('mot_cle', '').lower().strip()
                 wilayas = donnees.get('wilayas', [])
+                metier_filtre = donnees.get('metier', '').strip()
+                metier_norm = normaliser_metier_filtre(metier_filtre)
 
                 table_cible = "demandes_services" if mode == 'demandes' else "artisans"
                 requete = supabase.table(table_cible).select("*").order("created_at", desc=True)
@@ -78,6 +90,11 @@ class ServeurRucheArtisan(SimpleHTTPRequestHandler):
                     w_item = item.get("wilaya", "")
                     if wilayas and w_item not in wilayas:
                         continue
+
+                    if metier_norm and metier_norm != "tous":
+                        m_item_norm = normaliser_metier_filtre(item.get("metier", ""))
+                        if metier_norm not in m_item_norm and m_item_norm not in metier_norm:
+                            continue
 
                     dist = calculer_distance_km(lat_u, lon_u, item.get("latitude", lat_u), item.get("longitude", lon_u))
                     if not wilayas and rayon < 4000 and dist > rayon:
@@ -98,8 +115,8 @@ class ServeurRucheArtisan(SimpleHTTPRequestHandler):
                     item["distance_km"] = dist
                     resultats.append(item)
 
-                self.envoyer_json(200, resultats)
-            except Exception as e:
+                self.envoyer_json(200, resultats)           
+                except Exception as e:
                 print("ERREUR RECHERCHE:", e, flush=True)
                 self.envoyer_json(400, {"erreur": str(e)})
             return
